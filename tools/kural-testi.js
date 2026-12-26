@@ -5,7 +5,7 @@ let ok = 0, bad = 0;
 const t = (ad, v, ek) => { v ? ok++ : bad++; console.log((v ? "  tamam  " : "  HATA   ") + ad + (ek !== undefined ? "  [" + ek + "]" : "")); };
 let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 function dunya(n, gods) {
-  const w = U.yeniDunya({ players: Array.from({ length: n }, (_, i) => ({ name: "P" + i, ch: i })), gods: gods || [0], rnd });
+  const w = U.yeniDunya({ players: Array.from({ length: n }, (_, i) => ({ name: "P" + i, ch: i })), gods: gods || [0], W: 10 + (n - 3) * 2, rnd });   // testlerin haritası lobi ayarından bağımsız
   w.phase = "oyun"; w.wait = w.wait.map(() => 1e9); w.itemT = 1e9; return w;
 }
 const blok = (w, x, y, c = 1, pid = 900) => { w.grid[y * w.W + x] = c; w.pid[y * w.W + x] = pid; };
@@ -143,7 +143,7 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
   t("son minyon ölünce GOD kazanır", a === "oyun" && w.phase === "son" && w.sonuc.kim === "god");
   w = dunya(4); for (let y = 2; y < 22; y++) for (let x = 3; x < 7; x++) blok(w, x, y, 1, y); for (const i of [1, 2, 3]) koy(w, w.players[i], 0.5 + i * 0.1, 21); U.gridDegisti(w); w.players[3].score = 50; olur(w, 3); w.wait = [0]; run(w, [0], 20);
   t("alan dolunca hayattaki varsa minyonlar kazanır, sıralama puana göre", w.phase === "son" && w.sonuc.kim === "minyon" && w.sonuc.sira.length === 3, w.phase + " " + JSON.stringify(w.sonuc && w.sonuc.sira));
-  t("8+ kişide 2 GOD, genişlik 20", C.godSayisi(8) === 2 && C.genislik(8) === 20);
+  t("8+ kişide 2 GOD", C.godSayisi(8) === 2); t("açılış ayarları 10 × 20, dakikada 23 eşya", C.genislik(6) === 10 && C.genislik(12) === 10 && C.YUKSEKLIK === 20 && C.esyaDakika(6) === 23);
 }
 { // hiç minyon kalmayınca 5 sn
   const kur = () => { const w = dunya(3), h = w.players[1]; olur(w, 1); koy(w, h, 4.5, 15); return [w, h, w.players[2]]; };
@@ -181,6 +181,6 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
 }
 { // eşya çıkış hızı
   const say = E => { const w = U.yeniDunya({ players: Array.from({ length: 6 }, (_, i) => ({ name: "P" + i, ch: i })), gods: [0], E, rnd }); w.phase = "oyun"; w.wait = [1e9]; w.items = []; run(w, [0], 60); return w.items.length; };
-  const a = say(0), b = say(30), c = say(3); t("eşya çıkışı lobiden gelir (önerilen 10, sonra 30 ve 3)", Math.abs(a - 10) <= 1 && Math.abs(b - 30) <= 2 && Math.abs(c - 3) <= 1, [a, b, c].join(", "));
+  const a = say(0), b = say(30), c = say(3); t("eşya çıkışı lobiden gelir (açılışta 23, sonra 30 ve 3)", Math.abs(a - 23) <= 2 && Math.abs(b - 30) <= 2 && Math.abs(c - 3) <= 1, [a, b, c].join(", "));
 }
 console.log("\n" + ok + " tamam, " + bad + " hata"); process.exit(bad ? 1 : 0);

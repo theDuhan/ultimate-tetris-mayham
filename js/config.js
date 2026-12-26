@@ -7,15 +7,15 @@ UTM.CFG = {
   // ---- Oyuncular ve harita ----
   EN_AZ_OYUNCU: 3,
   EN_COK_OYUNCU: 12,
-  // Lobide değiştirilmezse kullanılan öneriler:
-  genislik: n => 10 + (n - 3) * 2,        // 3 kişi 10, 12 kişi 28 kare
+  // Lobinin açılıştaki ayarları:
+  genislik: n => 10,                      // lobi 10 kare genişlikle açılır
   godSayisi: n => (n >= 8 ? 2 : 1),       // 8 kişiden itibaren 2 GOD
   // Lobideki sınırlar:
   EN_AZ_GENISLIK: 8, EN_COK_GENISLIK: 40,
   EN_AZ_YUKSEKLIK: 12, EN_COK_YUKSEKLIK: 32,
   EN_AZ_ESYA: 2, EN_COK_ESYA: 60,         // dakikada çıkan eşya (tuzak ve kalp)
   EN_COK_GOD: 4, GOD_SERIT: 5,            // her GOD için haritada en az bu kadar genişlik gerekir
-  YUKSEKLIK: 20,                          // önerilen oyun alanı yüksekliği (taşın doğduğu 2 satır buna eklenir)
+  YUKSEKLIK: 20,                          // açılıştaki oyun alanı yüksekliği (taşın doğduğu 2 satır buna eklenir)
   KENAR: 4,                               // sağ ve soldaki tuzak alanının genişliği
 
   // ---- Tetris GOD ----
@@ -56,7 +56,7 @@ UTM.CFG = {
 
   // ---- Tuzaklar ----
   baslangicTuzak: n => Math.floor(n / 6), // 6 kişide 1, 12 kişide 2
-  esyaDakika: n => Math.round(n * 5 / 3), // önerilen eşya çıkışı: 6 kişide dakikada 10, 12 kişide 20
+  esyaDakika: n => 23,                    // lobi dakikada 23 eşyayla açılır
   KURULMA: 1,
   ARBALET_ARALIK: 2.5, OK_HIZ: 13,
   YUMRUK_MENZIL: 1.4, YUMRUK_ARALIK: 2.5, YUMRUK_YATAY: 17, YUMRUK_DIKEY: 22, YUMRUK_STUN: 0.2,

@@ -6,7 +6,7 @@
   const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const temizAd = s => String(s || "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 12);
   const BOTAD = ["Lokum", "Simit", "Poğaça", "Ayran", "Mantı", "Pide", "Kumpir", "Boza", "Turşu", "Helva", "Çiğdem", "Leblebi"];
-  const avatar = (ch, hay, n = 68) => { const c = el("canvas", "av"); c.width = c.height = n; UTM.karakterCiz(c, ch, hay); return c; };
+  const avatar = (ch, hay, n = 96) => { const c = el("canvas", "av"); c.width = c.height = n; UTM.karakterCiz(c, ch, hay); return c; };
   let bildT = 0; const bildir = s => { $("bildirim").textContent = s; $("bildirim").className = "var"; clearTimeout(bildT); bildT = setTimeout(() => $("bildirim").className = "", 2600); };
 
   // ---------- Karakter seçimi ----------
@@ -16,7 +16,10 @@
     return (secili, dolu) => [...kutu.children].forEach((b, c) => { b.setAttribute("aria-pressed", c === secili); b.disabled = c !== secili && dolu.includes(c); });
   }
   const kaydetKar = c => { benKar = c; try { localStorage.setItem("utm-ch", c); } catch (e) {} };
-  const menuKar = secici("menuKar", c => { kaydetKar(c); menuKar(c, []); });
+  const menuKar = secici("menuKar", c => { kaydetKar(c); menuKar(c, []); kahraman(c); });
+  let kahSon = -1; function kahraman(c) { // menüde seçilen minyonun iri çizimi
+    if (c === kahSon) return; kahSon = c; const k = UTM.KARAKTER[c], d = $("kahraman"), [ad, huy] = $("kahAd").children; UTM.karakterCiz($("kahCiz"), c, false, "imza"); ad.textContent = k.ad; huy.textContent = k.huy; d.style.setProperty("--kah", c === 3 ? "#1c4fe0" : UTM.Cizgi.mix(k.r, "#1c4fe0", .55)); d.classList.remove("gir"); void d.offsetWidth; d.classList.add("gir");
+  }
   const lobiKar = secici("lobiKar", c => {
     if (S.koltuk.some(k => k.ch === c)) return; kaydetKar(c);
     if (S.rol === "misafir") S.hat.yolla(JSON.stringify({ t: "kar", c })); else { S.koltuk.find(k => k.k === S.benK).ch = c; lobiCiz(); yayinla(); }
@@ -31,7 +34,7 @@
   function dunyaAc(bilgi, me, ag) {
     const w = UTM.yeniDunya({ players: bilgi.p.map(a => ({ name: a[0], ch: a[1], bot: a[2] })), gods: bilgi.g, W: bilgi.W, H: bilgi.H, E: bilgi.E, auth: !ag });
     mac = { id: bilgi.id, w, me, ag, k: bilgi.k, bots: w.players.map(() => ({})), giris: w.players.map(() => ({ q: [], son: 0, mask: 0 })), sonEv: 0, bekleyen: [], seq: 0, sonK: -1, sayac: 0, bitti: false, ack: 0, gvSon: 0, gvK: 0 };
-    R.sifirla(); R.w = w; R.me = me; R.ist = ag; tusTemizle();
+    R.sifirla(); R.w = w; R.me = me; R.ist = ag; R.vitrin = vitrin; tusTemizle();
   }
   let vitrinBilgi = null, vitrinImza = "", vitrinT = 0;
   function vitrinAc() { // lobide seçilen kadro ve genişlikle, menüde örnek kadroyla oynanan botlu maç
@@ -55,10 +58,14 @@
     $("giris").hidden = e !== "menu"; $("lobi").hidden = e !== "lobi"; $("sonuc").hidden = true;
     if (e === "menu" && vitrinBilgi) { vitrinBilgi = null; vitrinImza = ""; vitrin = false; } if (e === "lobi") vitrinImza = "";
     if (e !== "oyun" && !vitrin) vitrinAc();
-    if (e === "lobi") lobiCiz(); if (e === "menu") menuKar(benKar, []); yerlestir();
+    if (e === "lobi") lobiCiz(); if (e === "menu") { menuKar(benKar, []); kahraman(benKar); } yerlestir();
   }
   function yerlestir() {
-    const b = document.body.classList.contains("oyunda");
+    const b = document.body.classList.contains("oyunda"), w = mac && mac.w;
+    if (b && w) { // dar harita geniş ekranda: göstergeleri yanlara al, kareler büyüsün
+      const Y = 250, dik = w.H + R.UST + R.ALT, en = w.W + 2 * C.KENAR, yanS = Math.min((innerHeight - 10) / dik, (innerWidth - 2 * Y) / en), ustS = Math.min((innerWidth - 8) / en, (innerHeight - 180) / dik), yan = yanS > ustS && innerHeight > 560;
+      document.body.classList.toggle("yanli", yan); if (yan) { const y = Math.floor((innerWidth - en * yanS) / 2); document.body.classList.toggle("dar", y < 330); document.documentElement.style.setProperty("--yan", y + "px"); document.documentElement.style.setProperty("--alt", "20px"); R.alan = { x: y, y: 5, w: innerWidth - 2 * y, h: innerHeight - 10 }; R.boyut(); return; }
+    } else document.body.classList.remove("yanli", "dar");
     if (b) { const u = $("ust").offsetHeight, a = $("alt").offsetHeight, d = $("dokun").offsetHeight; document.documentElement.style.setProperty("--alt", a + "px"); R.alan = { x: 4, y: u + 4, w: innerWidth - 8, h: Math.max(80, innerHeight - u - a - (d ? d + 12 : 0) - 8) }; }
     else { const r = $("yer").getBoundingClientRect(); R.alan = { x: r.left + 8, y: r.top + 8, w: Math.max(40, r.width - 16), h: Math.max(40, r.height - 16) }; }
     R.boyut();
@@ -257,7 +264,7 @@
   function kare(ts) {
     requestAnimationFrame(kare); sonKare = performance.now(); ilerle(); const dt = Math.min(.1, (ts - sonCiz) / 1000); sonCiz = ts;
     if (!mac) return;
-    if (document.body.classList.contains("menude")) yerlestir();
+    if (document.body.classList.contains("menude")) yerlestir(); document.body.classList.toggle("kartta", !vitrin && mac.w.phase === "geri" && mac.w.geri > 2.4);
     R.ciz(birik / DT, dt, ts / 1000); if ((hudT -= dt) <= 0) { hudT = .15; if (!vitrin) hudYenile(); }
   }
   // Çizim durunca (sekme arkada, pencere örtülü) odayı kuranın oyunu durmasın.
@@ -302,10 +309,10 @@
   }
   function sonucAc() {
     const w = mac.w, r = w.sonuc; if (!r) return; const god = r.kim === "god";
-    $("sonBaslik").textContent = god ? (w.gods.length > 1 ? "Tetris GOD'lar kazandı" : "Tetris GOD kazandı") : "Minyonlar kazandı";
+    $("sonBaslik").textContent = god ? (w.gods.length > 1 ? "TETRIS GOD'lar kazandı" : "TETRIS GOD kazandı") : "Minyonlar kazandı";
     const g = w.gods.map(i => w.players[i].name).join(" ve "); $("sonAlt").textContent = god ? `${g} bütün minyonları ${Math.round(r.sure)} saniyede öldürdü.` : `Alan ${Math.round(r.sure)} saniyede doldu, hayatta kalan vardı. ${g} kaybetti.`;
     const ks = $("kursu"); ks.textContent = ""; const kisi = god ? w.gods : [r.sira[1], r.sira[0], r.sira[2]].filter(i => i !== undefined);
-    for (const i of kisi) { const m = w.players[i], li = el("li"), d = el("div", "", god ? "GOD" : r.sira.indexOf(i) + 1 + "."); d.append(el("small", "", god ? m.kills + " kill, " + m.lines + " satır" : Math.floor(m.score) + " puan")); li.append(avatar(m.ch, !god && !m.alive, 168), el("span", "", m.name), d); if (god) d.style.paddingBottom = "30px"; ks.append(li); }
+    for (const i of kisi) { const m = w.players[i], li = el("li"), d = el("div", "", god ? "GOD" : r.sira.indexOf(i) + 1 + "."); d.append(el("small", "", god ? m.kills + " kill, " + m.lines + " satır" : Math.floor(m.score) + " puan")); const cz = el("canvas"); cz.width = 400; cz.height = 340; UTM.karakterCiz(cz, m.ch, false, god ? "imza" : !m.alive ? "hay" : r.sira.indexOf(i) ? "sevin" : "imza"); li.append(cz, el("span", "", m.name), d); if (god) d.style.paddingBottom = "20px"; ks.append(li); } $("sonuc").className = god ? "kirmizi" : "";
     const tb = $("tablo"); tb.textContent = ""; const bas = el("li"); bas.append(el("span"), el("span", "", "Minyon"), el("span", "", "Puan"), el("span", "", "Kill"), el("span", "", "Asist")); tb.append(bas);
     for (const i of r.sira) { const m = w.players[i], li = el("li", i === mac.me ? "ben" : ""); li.append(avatar(m.ch, !m.alive), el("span", "", m.name), el("span", "", Math.floor(m.score)), el("span", "", m.kills), el("span", "", m.assistTop)); tb.append(li); }
     const ev = S.rol !== "misafir"; $("sonDug").hidden = !ev; $("sonBekle").hidden = ev; $("sonuc").hidden = false; if (ev) $("tekrar").focus();
@@ -316,6 +323,8 @@
   function dugmeler(k) { for (const i of ["odaKur", "katil", "tek"]) $(i).disabled = k; }
   function menuye() { if (S.oda) S.oda.kapat(); if (S.hat) S.hat.kapat(); S.oda = S.hat = null; S.rol = ""; S.faz = "lobi"; S.macBilgi = null; mac = null; vitrin = false; ekran("menu"); }
   function sesDegis() { $("sesDug").textContent = Ses.degis() ? "Ses kapalı" : "Ses açık"; }
+  const tusAc = a => { $("tuslar").hidden = !a; if (a) { const [m, h, g] = $("tuslar").querySelectorAll("canvas"); UTM.karakterCiz(m, benKar, false, "kos"); UTM.karakterCiz(h, benKar, true, "tasi"); UTM.kalemCiz(g, "#ffd02e", "kizgin"); $("tusKapa").focus(); } else $("nasil").focus(); };
+  $("nasil").onclick = () => tusAc(true); $("tusKapa").onclick = () => tusAc(false); $("tuslar").onclick = e => { if (e.target.id === "tuslar") tusAc(false); }; addEventListener("keydown", e => { if (e.key === "Escape" && !$("tuslar").hidden) tusAc(false); });
   $("sesDug").textContent = Ses.kapali ? "Ses kapalı" : "Ses açık"; $("sesDug").onclick = e => { sesDegis(); e.target.blur(); };
   addEventListener("pointerdown", () => Ses.ac()); addEventListener("keydown", () => Ses.ac());
   $("odaKur").onclick = odaKur; $("katil").onclick = () => katil($("kod").value); $("kod").onkeydown = e => { if (e.key === "Enter") katil($("kod").value); };

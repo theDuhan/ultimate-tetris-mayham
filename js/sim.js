@@ -675,7 +675,7 @@
       };
       if (w.sonuc) s.y.r = w.sonuc;
     }
-    if (izgara) s.g = Array.from(w.grid).join("");
+    if (izgara) { s.g = Array.from(w.grid).join(""); s.q = Array.from(w.pid, i => (i % 36).toString(36)).join(""); }   // q: hangi kare hangi taşın (çizim için)
     return s;
   }
   function packMe(m) { // kendi karakterinin tahmin için gereken tam durumu
@@ -683,7 +683,7 @@
   }
   function unpack(w, s, me, mine) {
     w.tick = s.k; w.phase = ["geri", "oyun", "son"][s.h]; if (s.h) w.time = s.z / 100; else w.geri = s.z / 100;
-    if (s.g) { for (let i = 0; i < w.grid.length; i++) w.grid[i] = +s.g[i]; grid(w); }
+    if (s.g) { for (let i = 0; i < w.grid.length; i++) { w.grid[i] = +s.g[i]; if (s.q) w.pid[i] = parseInt(s.q[i], 36); } grid(w); }
     w.sonSans = s.l ? s.l / 100 : 0;
     w.bombs = (s.u || []).map(a => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, f: a[3] / 100, o: a[4] }));
     w.clear = s.c ? { rows: s.c[0], t: s.c[1] / 100 } : null;

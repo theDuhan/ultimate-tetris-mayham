@@ -12,7 +12,7 @@
 
 1. Bir kişi **Oda kur**'a basar, çıkan 4 harfli kodu ya da bağlantıyı paylaşır.
 2. Diğerleri kodu yazıp **Katıl** der. Boş koltukları botlar doldurur.
-3. Odayı kuran lobide oyuncu sayısını, GOD sayısını, kimlerin GOD olacağını, harita genişliğini, yüksekliğini ve eşya çıkış hızını ayarlayabilir; dokunulmazsa önerilenler kullanılır.
+3. Odayı kuran lobide oyuncu sayısını, GOD sayısını, kimlerin GOD olacağını, harita genişliğini, yüksekliğini ve eşya çıkış hızını ayarlayabilir; lobi 10 genişlik, 20 yükseklik ve dakikada 23 eşyayla açılır.
 4. Oyunu odayı kuran başlatır. Oyun onun tarayıcısında çalışır; o çıkarsa oda kapanır.
 
 Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırmak için PeerJS'in ücretsiz sunucusu kullanılır. İnterneti en iyi olan kişinin odayı kurması önerilir (12 kişide yaklaşık 1-1,5 Mbit/sn yükleme).
@@ -22,7 +22,7 @@ Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırm
 
 ## Güncelleme yaparken
 
-Bir dosyayı değiştirince `index.html` içindeki `?v=10` sayılarını artırın (`?v=11` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
+Bir dosyayı değiştirince `index.html` içindeki `?v=11` sayılarını artırın (`?v=12` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
 
 ## Dosyalar
 
@@ -31,7 +31,8 @@ Bir dosyayı değiştirince `index.html` içindeki `?v=10` sayılarını artır�
 | `js/config.js` | **Bütün denge ayarları.** Hız, zıplama, süreler, puanlar, tuzak olasılıkları |
 | `js/sim.js` | Oyun kuralları (ekran ve ağ bilmez) |
 | `js/bots.js` | GOD, minyon ve hayalet botları |
-| `js/render.js` | Çizim: karakterler, tuzaklar, efektler |
+| `js/cizgi.js` | Çizgi roman çizimleri: 12 minyon ve pozları, kalem GOD, tuzak simgeleri |
+| `js/render.js` | Sahne: sayfa, taşlar, efektler, başlık kartları |
 | `js/net.js` | Oda kurma ve katılma |
 | `js/main.js` | Menü, lobi, klavye, oyun döngüsü |
 | `tools/kural-testi.js` | Kuralları denetler: `node tools/kural-testi.js` |
@@ -52,4 +53,4 @@ Bir dosyayı değiştirince `index.html` içindeki `?v=10` sayılarını artır�
 - Hayalet harita dışında ya da blok içinde dirilemez.
 - Oyundan çıkanın yerine bot geçer. Oyun sürerken gelen, sıradaki elde oynar.
 
-PeerJS (MIT), Bungee ve Rubik yazı tipleri (SIL OFL) kullanılmıştır.
+PeerJS (MIT), Bangers ve Barlow Condensed yazı tipleri (SIL OFL) kullanılmıştır.
