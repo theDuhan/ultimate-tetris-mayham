@@ -31,14 +31,15 @@ UTM.CFG = {
   DUVAR_ITME: 7.5, DUVAR_KILIT: 0.24,     // walljump sonrası yatay hız ve kontrol kilidi
   DUVAR_KAYMA: 4.5,
   BOGULMA: 5, NEFES_DOLMA: 2.5,           // kapalı odada dayanma süresi, açılınca dolma katı
-  INTIHAR: 0.5,
+  BOGULMA_ALAN: 4,                        // kapalı oda bundan büyükse boğulma olmaz (kare sayısı)
+  INTIHAR: 1.5,
 
   // ---- Hayalet ----
   HAYALET_HIZ: 9,
   ALMA_MENZIL: 1.4, KOYMA_MENZIL: 2.7,
   DIRILME_ASIST: 3,                       // kaç asist 1 diriliş eder
   DIRILME_STUN: 0.4,
-  SON_SANS: 0,                            // son minyon ölünce, diriliş hakkı olan hayalete tanınan süre (0 = kapalı)
+  SON_SANS: 3,                            // son minyonu bir oyuncu öldürürse dirilmek için tanınan süre (0 = kapalı)
 
   // ---- Tuzaklar ----
   baslangicTuzak: n => Math.floor(n / 6), // 6 kişide 1, 12 kişide 2
@@ -47,7 +48,7 @@ UTM.CFG = {
   ARBALET_ARALIK: 2.5, OK_HIZ: 13,
   YUMRUK_MENZIL: 1.4, YUMRUK_ARALIK: 2.5, YUMRUK_YATAY: 17, YUMRUK_DIKEY: 22, YUMRUK_STUN: 0.2,
   SICAK_UYARI: 1, SICAK_SURE: 4,
-  MAYIN_YARICAP: 2.5, MAYIN_SURE: 5, MAYIN_HIZ: 0.4,
+  MAYIN_YARICAP: 3.5, MAYIN_SURE: 5, MAYIN_HIZ: 0.4,
   ASIST_PENCERE: 3,                       // etkiden sonra kaç saniye içindeki ölüm asist sayılır
   TUZAK_SANS: { arbalet: 25, buz: 15, yumruk: 25, sicak: 20, mayin: 15 },
 

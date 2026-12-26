@@ -21,7 +21,7 @@ Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırm
 
 ## Güncelleme yaparken
 
-Bir dosyayı değiştirince `index.html` içindeki `?v=2` sayılarını artırın (`?v=3` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar.
+Bir dosyayı değiştirince `index.html` içindeki `?v=3` sayılarını artırın (`?v=4` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar.
 
 ## Dosyalar
 
@@ -38,7 +38,9 @@ Bir dosyayı değiştirince `index.html` içindeki `?v=2` sayılarını artırı
 
 ## Dökümanda olmayıp bizim seçtiklerimiz
 
-- Son minyon ölünce GOD hemen kazanır. `SON_SANS` 3 yapılırsa, son minyonu öldüren hayalete dirilmek için 3 saniye tanınır.
+- Son minyonu GOD öldürürse oyun hemen biter. Bir oyuncunun tuzağı öldürürse dirilmek için 3 saniye tanınır (`SON_SANS`).
+- Kapalı oda 4 kareden büyükse boğulma olmaz (`BOGULMA_ALAN`).
+- Karakterler tektir: odada alınmış bir karakter seçilemez.
 - GOD taşı yere değdiği an oturur, kaydırma payı yoktur.
 - Buz ve Sıcak Zemin bloğun dört yanını da etkiler. Arbalet ve Puncholine tek yöne bakar. Mayın bloğun üstüne konur.
 - İntihar sonrası kimse kill ya da asist almaz.

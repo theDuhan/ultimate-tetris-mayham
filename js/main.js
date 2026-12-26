@@ -1,12 +1,25 @@
 /* Akış: menü, lobi, oyun döngüsü, klavye, ağ mesajları ve oyun içi göstergeler. */
 {
   "use strict";
-  const C = UTM.CFG, K = UTM.TUS, R = UTM.Cizim, Ses = UTM.Ses, $ = i => document.getElementById(i), DT = 1 / 60, SURUM = 1;
+  const C = UTM.CFG, K = UTM.TUS, R = UTM.Cizim, Ses = UTM.Ses, $ = i => document.getElementById(i), DT = 1 / 60, SURUM = 2;
   const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const temizAd = s => String(s || "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 12);
   const BOTAD = ["Lokum", "Simit", "Poğaça", "Ayran", "Mantı", "Pide", "Kumpir", "Boza", "Turşu", "Helva", "Çiğdem", "Leblebi"];
   const avatar = (ch, hay, n = 68) => { const c = el("canvas", "av"); c.width = c.height = n; UTM.karakterCiz(c, ch, hay); return c; };
   let bildT = 0; const bildir = s => { $("bildirim").textContent = s; $("bildirim").className = "var"; clearTimeout(bildT); bildT = setTimeout(() => $("bildirim").className = "", 2600); };
+
+  // ---------- Karakter seçimi ----------
+  let benKar = -1; try { benKar = parseInt(localStorage.getItem("utm-ch"), 10); } catch (e) {} if (!(benKar >= 0 && benKar < 12)) benKar = Math.floor(Math.random() * 12);
+  function secici(id, onSec) { // düğmeler bir kez kurulur, sonra yalnızca durumları değişir
+    const kutu = $(id); UTM.KARAKTER.forEach((k, c) => { const b = el("button"); b.type = "button"; b.title = k.ad; b.setAttribute("aria-label", k.ad); b.append(avatar(c, false, 80)); b.onclick = () => { onSec(c); b.blur(); }; kutu.append(b); });
+    return (secili, dolu) => [...kutu.children].forEach((b, c) => { b.setAttribute("aria-pressed", c === secili); b.disabled = c !== secili && dolu.includes(c); });
+  }
+  const kaydetKar = c => { benKar = c; try { localStorage.setItem("utm-ch", c); } catch (e) {} };
+  const menuKar = secici("menuKar", c => { kaydetKar(c); menuKar(c, []); });
+  const lobiKar = secici("lobiKar", c => {
+    if (S.koltuk.some(k => k.ch === c)) return; kaydetKar(c);
+    if (S.rol === "misafir") S.hat.yolla(JSON.stringify({ t: "kar", c })); else { S.koltuk.find(k => k.k === S.benK).ch = c; lobiCiz(); yayinla(); }
+  });
 
   // ---------- Durum ----------
   // S.rol: "" menü, "tek" botlarla, "ev" odayı kuran, "misafir" odaya katılan
@@ -29,7 +42,7 @@
     document.body.className = e === "oyun" ? "oyunda" : "menude";
     $("giris").hidden = e !== "menu"; $("lobi").hidden = e !== "lobi"; $("sonuc").hidden = true;
     if (e !== "oyun" && !vitrin) vitrinAc();
-    if (e === "lobi") lobiCiz(); yerlestir();
+    if (e === "lobi") lobiCiz(); if (e === "menu") menuKar(benKar, []); yerlestir();
   }
   function yerlestir() {
     const b = document.body.classList.contains("oyunda");
@@ -44,6 +57,7 @@
     for (const k of S.koltuk) { const li = el("li"); li.append(avatar(k.ch), el("span", "", k.ad)); if (k.k === S.benK) li.className = "ben"; ul.append(li); }
     const bos = []; for (let c = 0; c < 12; c++) if (!kullanilan.includes(c)) bos.push(c);
     for (let i = S.koltuk.length; i < n; i++) { const c = bos[i - S.koltuk.length], li = el("li", "bot"); li.append(avatar(c), el("span", "", BOTAD[c]), el("small", "", "bot")); ul.append(li); }
+    const benim = S.koltuk.find(k => k.k === S.benK); lobiKar(benim ? benim.ch : -1, kullanilan);
     $("nSayi").textContent = n; $("nEksi").disabled = !ev || n <= Math.max(C.EN_AZ_OYUNCU, S.koltuk.length); $("nArti").disabled = !ev || n >= C.EN_COK_OYUNCU;
     const sel = $("godSec"); sel.textContent = "";
     const op = [["rastgele", "Rastgele"]].concat(S.koltuk.map(k => [k.k, k.ad + (k.k === S.benK ? " (sen)" : "")])); if (n > S.koltuk.length) op.push(["bot", "Bir bot"]);
@@ -54,7 +68,8 @@
   }
 
   // ---------- Odayı kuran / tek kişi ----------
-  function bosKarakter() { for (let c = 0; c < 12; c++) if (!S.koltuk.some(k => k.ch === c)) return c; return 0; }
+  const karBos = c => Number.isInteger(c) && c >= 0 && c < 12 && !S.koltuk.some(k => k.ch === c);
+  function bosKarakter(istek) { if (karBos(istek)) return istek; for (let c = 0; c < 12; c++) if (karBos(c)) return c; return 0; }
   function odaMesaj() { return JSON.stringify({ t: "oda", v: ++S.v, kod: S.kod, koltuk: S.koltuk, ayar: S.ayar, faz: S.faz, mac: S.macBilgi }); }
   function yayinla() { if (S.rol === "ev" && S.oda) { const s = odaMesaj(); for (const k of S.koltuk) if (k.k !== "ben") S.oda.yolla(k.k, s); } }
   function baslat() {
@@ -72,7 +87,7 @@
     $("durum").textContent = "Oda açılıyor…"; dugmeler(true);
     S.v = 0;
     UTM.Ag.kur({
-      hazir(oda) { dugmeler(false); $("durum").textContent = ""; S.oda = oda; S.kod = oda.kod; S.rol = "ev"; S.faz = "lobi"; S.benK = "ben"; S.koltuk = [{ k: "ben", ad: adim(), ch: 0 }]; ekran("lobi"); },
+      hazir(oda) { dugmeler(false); $("durum").textContent = ""; S.oda = oda; S.kod = oda.kod; S.rol = "ev"; S.faz = "lobi"; S.benK = "ben"; S.koltuk = [{ k: "ben", ad: adim(), ch: benKar }]; ekran("lobi"); },
       hata(m) { dugmeler(false); $("durum").textContent = m; },
       gel() {}, 
       git(id) {
@@ -85,8 +100,10 @@
           if (S.koltuk.some(k => k.k === id)) return;
           if (o.s !== SURUM) { S.oda.yolla(id, JSON.stringify({ t: "ret", m: "Oyun sürümünüz farklı. Sayfayı yenileyin." })); S.oda.at(id); return; }
           if (S.koltuk.length >= C.EN_COK_OYUNCU) { S.oda.yolla(id, JSON.stringify({ t: "ret", m: "Oda dolu (12 kişi)." })); S.oda.at(id); return; }
-          const ad = temizAd(o.ad) || "Misafir"; S.koltuk.push({ k: id, ad, ch: bosKarakter() }); bildir(ad + " katıldı");
+          const ad = temizAd(o.ad) || "Misafir"; S.koltuk.push({ k: id, ad, ch: bosKarakter(o.ch) }); bildir(ad + " katıldı");
           if (!$("lobi").hidden) lobiCiz(); yayinla();
+        } else if (o.t === "kar") {
+          const k = S.koltuk.find(k => k.k === id); if (k && karBos(o.c)) { k.ch = o.c; if (!$("lobi").hidden) lobiCiz(); yayinla(); }
         } else if (o.t === "i" && mac && !vitrin && o.m === mac.id && Array.isArray(o.a) && Number.isInteger(o.q)) {
           const j = mac.k.indexOf(id); if (j < 0) return; const g = mac.giris[j]; g.z = +o.z || 0;
           for (let i = 0; i < o.a.length && i < 40; i++) { const q = o.q - o.a.length + 1 + i; if (q > (g.q.length ? g.q[g.q.length - 1][0] : g.son)) g.q.push([q, o.a[i] & 1023]); }
@@ -120,16 +137,17 @@
     kod = kod.toUpperCase().replace(/[^A-Z]/g, ""); if (kod.length !== 4) { $("durum").textContent = "Oda kodu 4 harftir."; return; }
     $("durum").textContent = "Odaya bağlanılıyor…"; dugmeler(true);
     UTM.Ag.katil(kod, {
-      hazir(h) { S.hat = h; S.benK = h.id; S.sonV = 0; S.macNo = 0; h.yolla(JSON.stringify({ t: "selam", ad: adim(), s: SURUM })); },
+      hazir(h) { S.hat = h; S.benK = h.id; S.sonV = 0; S.sonKar = undefined; S.imza = ""; S.macNo = 0; h.yolla(JSON.stringify({ t: "selam", ad: adim(), s: SURUM, ch: benKar })); },
       hata(m) { dugmeler(false); $("durum").textContent = m; if (S.rol === "misafir") menuye(); $("durum").textContent = m; },
       koptu() { dugmeler(false); menuye(); $("durum").textContent = "Odayı kuranla bağlantı koptu."; },
       veri(o) {
         if (o.t === "ret") { S.hat.kapat(); dugmeler(false); menuye(); $("durum").textContent = String(o.m).slice(0, 120); }
         else if (o.t === "oda" && o.v > S.sonV) {
           S.sonV = o.v; dugmeler(false); $("durum").textContent = ""; S.rol = "misafir"; S.kod = o.kod; S.koltuk = o.koltuk; S.ayar = o.ayar;
-          const yeniFaz = o.faz !== S.faz; S.faz = o.faz;
+          const ben = o.koltuk.find(k => k.k === S.benK); if (ben && ben.ch !== S.sonKar) { if (S.sonKar === undefined && ben.ch !== benKar) bildir(UTM.KARAKTER[benKar].ad + " alınmıştı, " + UTM.KARAKTER[ben.ch].ad + " oldun"); S.sonKar = ben.ch; }
+          const yeniFaz = o.faz !== S.faz, imza = JSON.stringify([o.koltuk, o.ayar]), ayni = imza === S.imza; S.imza = imza; S.faz = o.faz;
           if (o.faz === "oyun") { if (o.mac.id !== S.macNo) { S.macNo = o.mac.id; S.macBilgi = o.mac; vitrin = false; const me = o.mac.k.indexOf(S.benK); dunyaAc(o.mac, me, true); hudKur(); ekran("oyun"); if (me < 0) bildir("Oyun sürüyor. Sıradaki elde katılacaksın."); } }
-          else { if (yeniFaz || $("lobi").hidden) { mac = null; vitrin = false; S.macNo = 0; ekran("lobi"); } else lobiCiz(); }
+          else { if (yeniFaz || $("lobi").hidden) { mac = null; vitrin = false; S.macNo = 0; ekran("lobi"); } else if (!ayni) lobiCiz(); }
         } else if (o.t === "s" && mac && mac.ag && o.m === mac.id && o.w && o.w.k > mac.sonK) agKare(o);
       }
     });
@@ -219,7 +237,8 @@
   }
   // Çizim durunca (sekme arkada, pencere örtülü) odayı kuranın oyunu durmasın.
   // document.hidden her durumda doğru bilgi vermediği için son çizimin üstünden geçen süreye bakılır.
-  const arkada = () => { if (performance.now() - sonKare > 60) ilerle(); };
+  // Botlarla tek başına oynarken tersine: pencere arkadayken oyun durup bekler.
+  const arkada = () => { if (performance.now() - sonKare > 60) { if (S.rol === "ev" || S.rol === "misafir") ilerle(); else son = performance.now(); } };
   try { const k = new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),16)"], { type: "text/javascript" }))); k.onmessage = arkada; } catch (e) { setInterval(arkada, 16); }
   setInterval(() => { if (S.rol === "misafir" && S.hat) S.hat.yolla('{"t":"p"}'); if (S.rol === "ev") yayinla(); }, 1500);
 
@@ -245,7 +264,7 @@
     if (m.god) return ["← → kaydır, ↑ çevir, Z ters çevir, ↓ hızlandır. Taş yere değdiği an oturur.", 0];
     if (m.alive) {
       if (m.noctl) return ["Yere düşene kadar kontrol yok", 1]; if (m.air < C.BOGULMA - .1) return ["Kapalı kaldın! Yol açılmazsa boğulacaksın", 1];
-      return ["A D koş, W zıpla, havada duvarda W ile walljump, S basılı tutarsan patlarsın", 0];
+      return ["A D koş, W ya da Space zıpla, havada duvarda yine basarsan walljump. S'yi basılı tutarsan patlarsın", 0];
     }
     if (m.canRevive) return [UTM.dirilebilir(w, m) ? "Space: burada diril" : "Dirilme hakkın var: haritada boş bir yere uç", 1];
     if (m.carry >= 0) {
@@ -274,7 +293,7 @@
   $("sesDug").textContent = Ses.kapali ? "Ses kapalı" : "Ses açık"; $("sesDug").onclick = e => { sesDegis(); e.target.blur(); };
   addEventListener("pointerdown", () => Ses.ac()); addEventListener("keydown", () => Ses.ac());
   $("odaKur").onclick = odaKur; $("katil").onclick = () => katil($("kod").value); $("kod").onkeydown = e => { if (e.key === "Enter") katil($("kod").value); };
-  $("tek").onclick = () => { S.rol = "tek"; S.benK = "ben"; S.koltuk = [{ k: "ben", ad: adim(), ch: 0 }]; ekran("lobi"); };
+  $("tek").onclick = () => { S.rol = "tek"; S.benK = "ben"; S.koltuk = [{ k: "ben", ad: adim(), ch: benKar }]; ekran("lobi"); };
   $("basla").onclick = () => { document.activeElement.blur(); baslat(); }; $("tekrar").onclick = () => { document.activeElement.blur(); baslat(); };
   $("lobiCik").onclick = menuye; $("lobiye").onclick = () => { S.faz = "lobi"; S.macBilgi = null; mac = null; vitrin = false; ekran("lobi"); yayinla(); };
   $("cik").onclick = () => { if (S.rol === "misafir") menuye(); else $("lobiye").onclick(); };

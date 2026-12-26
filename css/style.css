@@ -32,6 +32,12 @@ body:not(.menude) #menu{display:none}
 .sol{padding:clamp(16px,3vh,32px) 16px 24px clamp(16px,3vw,44px);display:grid;gap:16px;align-content:start}
 h1{font-size:clamp(38px,5.2vw,56px);color:var(--gunes);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 5px 0 var(--koyu));padding-left:3px}
 label{font-weight:700}
+.secici{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.secici button{padding:0;min-height:48px;display:grid;place-items:center;border-width:2px;border-radius:10px;box-shadow:none;background:var(--kum2)}
+.secici button:active{transform:none}
+.secici button[aria-pressed=true]{background:#fff;border-width:4px}
+.secici button:disabled{opacity:.28}
+.secici canvas.av{width:40px;height:40px}
 #cevrimici{display:grid;gap:12px}
 #kod{text-transform:uppercase;font-weight:700;letter-spacing:.12em}
 #kod::placeholder{text-transform:none;letter-spacing:0;font-weight:500;color:#5e6a63}

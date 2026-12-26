@@ -18,6 +18,7 @@
     al: () => ton(500, 800, .08, "triangle", .5), koy: () => ton(700, 300, .1, "triangle", .5), olmaz: () => ton(140, 120, .12, "square", .2),
     hak: () => [660, 880, 1320].forEach((f, i) => ton(f, f, .18, "triangle", .5, i * .08)), diril: () => ton(200, 1200, .35, "triangle", .5),
     revenge: () => [392, 392, 784].forEach((f, i) => ton(f, f, .14, "sawtooth", .35, i * .1)), asist: () => ton(620, 700, .1, "triangle", .4),
+    sonsans: () => [880, 660, 880, 660].forEach((f, i) => ton(f, f, .12, "square", .35, i * .13)),
     basla: () => ton(440, 880, .4, "square", .35), bitti: () => [784, 659, 523, 784].forEach((f, i) => ton(f, f, .28, "square", .3, i * .16))
   };
   const son = {};

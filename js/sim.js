@@ -6,6 +6,7 @@
   const C = UTM.CFG, TUR = UTM.TUR;
   const T = UTM.TUS = { YUKARI: 1, SOL: 2, ASAGI: 4, SAG: 8, BOSLUK: 16, G_SOL: 64, G_SAG: 128, G_DON: 256, G_TERS: 512 };
   UTM.ANLIK = T.G_SOL | T.G_SAG | T.G_DON | T.G_TERS;   // tek seferlik GOD komutları
+  const ZIPLA = T.YUKARI | T.BOSLUK;                    // minyon W ile de Space ile de zıplar
   const HW = C.GEN / 2, HH = C.BOY / 2, EPS = 1e-4;
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];         // yön: 0 yukarı, 1 sağ, 2 aşağı, 3 sol
 
@@ -35,10 +36,10 @@
       auth: opt.auth !== false, rnd: opt.rnd || Math.random, W, H, n,
       gods: opt.gods, phase: "geri", geri: C.GERI_SAYIM, time: 0, tick: 0,
       grid: new Uint8Array(W * H), pid: new Int32Array(W * H), off: new Float32Array(H), gv: 1, falling: false,
-      sky: new Uint8Array(W * H).fill(1), pidc: 0,
+      sky: new Uint8Array(W * H).fill(1), oda: new Uint16Array(W * H), pidc: 0,
       pieces: opt.gods.map(() => null), next: opt.gods.map(() => 0), bag: opt.gods.map(() => []), wait: opt.gods.map(() => 0.3),
       traps: [], items: [], arrows: [], zones: [], idc: 1, itemT: 3, clear: null, lastGod: opt.gods[0],
-      ev: [], evi: 0, sonuc: null, sonSans: 0
+      ev: [], evi: 0, sonuc: null, sonSans: 0, sonKatil: -1
     };
     const minyon = opt.players.map((_, i) => i).filter(i => !opt.gods.includes(i));
     w.players = opt.players.map((p, i) => {
@@ -253,17 +254,23 @@
       if (!ok) kill(w, m, "ezilme", -1, w.lastGod);
     }
   }
-  function grid(w) { // ızgara değişti: açık havaya bağlı boşlukları yeniden bul
+  function grid(w) { // ızgara değişti: açık havaya bağlı boşlukları ve kapalı odaların büyüklüğünü yeniden bul
     w.gv++;
-    const W = w.W, H = w.H, sky = w.sky = new Uint8Array(W * H), q = [];
-    for (let x = 0; x < W; x++) if (!w.grid[x]) { sky[x] = 1; q.push(x); }
-    while (q.length) {
-      const i = q.pop(), x = i % W, y = (i / W) | 0;
-      for (let d = 0; d < 4; d++) {
-        const a = x + DX[d], b = y + DY[d], k = b * W + a;
-        if (a >= 0 && a < W && b >= 0 && b < H && !w.grid[k] && !sky[k]) { sky[k] = 1; q.push(k); }
+    const W = w.W, H = w.H, sky = w.sky = new Uint8Array(W * H), oda = w.oda = new Uint16Array(W * H), gor = new Uint8Array(W * H);
+    const yay = q => { // q'dan ulaşılan bütün boş kareler
+      for (const i of q) gor[i] = 1;
+      for (let h = 0; h < q.length; h++) {
+        const x = q[h] % W, y = (q[h] / W) | 0;
+        for (let d = 0; d < 4; d++) {
+          const a = x + DX[d], b = y + DY[d], k = b * W + a;
+          if (a >= 0 && a < W && b >= 0 && b < H && !w.grid[k] && !gor[k]) { gor[k] = 1; q.push(k); }
+        }
       }
-    }
+      return q;
+    };
+    const ust = []; for (let x = 0; x < W; x++) if (!w.grid[x]) ust.push(x);
+    for (const i of yay(ust)) sky[i] = 1;
+    for (let i = 0; i < W * H; i++) if (!w.grid[i] && !gor[i]) { const o = yay([i]); for (const k of o) oda[k] = o.length; }
   }
   UTM.gridDegisti = grid;
 
@@ -311,7 +318,7 @@
     const z = inZone(w, m.x, m.y);
     if (z) { dt *= C.MAYIN_HIZ; effect(w, m, z.o); }
     const press = mask & ~m.prev; m.prev = mask;
-    if (press & T.YUKARI) m.jbuf = 0.11;
+    if (press & ZIPLA) m.jbuf = 0.11;
     const ctl = m.stun <= 0 && !m.noctl && m.launch <= 0;
     if (m.stun > 0) m.stun -= dt;
     // İntihar: S basılı
@@ -342,7 +349,7 @@
       }
     }
     // Dikey
-    if (m.jumping && m.vy < 0 && !(mask & T.YUKARI)) m.vy += C.YERCEKIMI * 1.4 * dt;
+    if (m.jumping && m.vy < 0 && !(mask & ZIPLA)) m.vy += C.YERCEKIMI * 1.4 * dt;
     m.vy += C.YERCEKIMI * dt;
     if (!m.ground && ctl && m.vy > C.DUVAR_KAYMA && ((dir < 0 && L === 1) || (dir > 0 && R === 1))) m.vy = C.DUVAR_KAYMA;
     if (m.vy > C.DUSME_TAVAN) m.vy = C.DUSME_TAVAN;
@@ -360,7 +367,7 @@
     if (inZone(w, m.x, m.y)) dt *= C.MAYIN_HIZ;
     const cx = Math.floor(m.x), cy = Math.floor(m.y), i = cy * w.W + cx;
     if (w.falling || w.grid[i]) return;
-    if (w.sky[i]) m.air = Math.min(C.BOGULMA, m.air + dt * C.NEFES_DOLMA);
+    if (w.sky[i] || w.oda[i] > C.BOGULMA_ALAN) m.air = Math.min(C.BOGULMA, m.air + dt * C.NEFES_DOLMA);
     else { m.air -= dt; if (m.air <= 0) kill(w, m, "bogulma", -1, w.lastGod); }
   }
 
@@ -370,6 +377,7 @@
     m.alive = false; m.canRevive = false; m.assists = 0; m.carry = -1; m.aim = null; m.eff = {};
     m.vx = m.vy = 0; m.stun = m.launch = m.sui = 0; m.noctl = false; m.killedBy = -1; m.air = C.BOGULMA;
     ev(w, "olum", { p: m.id, c: neden, o: owner, g: god, x: +m.x.toFixed(2), y: +m.y.toFixed(2) });
+    w.sonKatil = owner >= 0 && owner !== m.id ? owner : -1;
     if (god >= 0) w.players[god].kills++;
     if (owner >= 0 && owner !== m.id) {
       const k = w.players[owner]; let puan = C.PUAN_KILL;
@@ -544,11 +552,11 @@
     }
     trapsStep(w, dt);
     if ((w.itemT -= dt) <= 0) { w.itemT = C.tuzakAralik(w.n); esyaDogur(w); }
-    // Bitiş: yaşayan minyon kalmadı
-    if (!w.players.some(m => m.alive)) {
-      if (C.SON_SANS > 0 && w.players.some(m => m.canRevive)) { w.sonSans += dt; if (w.sonSans < C.SON_SANS) return; }
-      bitir(w, "god");
-    } else w.sonSans = 0;
+    // Bitiş: yaşayan minyon kalmadı. Son minyonu bir oyuncu öldürdüyse dirilmek için kısa bir süre tanınır.
+    if (w.players.some(m => m.alive)) w.sonSans = 0;
+    else if (w.sonSans > 0) { if ((w.sonSans -= dt) <= 0) bitir(w, "god"); }
+    else if (C.SON_SANS > 0 && w.sonKatil >= 0 && w.players.some(m => m.canRevive)) { w.sonSans = C.SON_SANS; ev(w, "sonsans", { p: w.sonKatil }); }
+    else bitir(w, "god");
   }
   function bitir(w, kim) {
     w.phase = "son";
@@ -589,6 +597,7 @@
       t: w.pieces.map(p => p ? [p.id, p.type, p.rot, p.x, r3(p.y), p.soft ? 1 : 0] : 0),
       o: w.arrows.map(a => [a.id, r2(a.x), r2(a.y), a.dir, a.o])
     };
+    if (w.sonSans > 0) s.l = [r2(w.sonSans), w.sonKatil];
     if (w.clear) s.c = [w.clear.rows, r2(w.clear.t)];
     if (w.falling) s.f = Array.from(w.off, r2);
     if (yavas) {
@@ -609,6 +618,7 @@
   function unpack(w, s, me, mine) {
     w.tick = s.k; w.phase = ["geri", "oyun", "son"][s.h]; if (s.h) w.time = s.z / 100; else w.geri = s.z / 100;
     if (s.g) { for (let i = 0; i < w.grid.length; i++) w.grid[i] = +s.g[i]; grid(w); }
+    w.sonSans = s.l ? s.l[0] / 100 : 0; if (s.l) w.sonKatil = s.l[1];
     w.clear = s.c ? { rows: s.c[0], t: s.c[1] / 100 } : null;
     w.falling = !!s.f; for (let j = 0; j < w.H; j++) w.off[j] = s.f ? s.f[j] / 100 : 0;
     s.p.forEach((a, i) => {

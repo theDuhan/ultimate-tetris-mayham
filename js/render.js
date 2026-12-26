@@ -235,6 +235,10 @@
     // yazılar
     c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
     R.yazi = R.yazi.filter(y => (y.t += dt) < 1.3); for (const y of R.yazi) { const k = Math.min(1, y.t * 8), b = Math.max(y.b, 13 * dpr / s); c.globalAlpha = Math.min(1, (1.3 - y.t) * 3); c.font = `${b * k}px Bungee, Impact, sans-serif`; c.strokeStyle = INK; c.lineWidth = b * .24; const yy = Math.max(1, y.y - y.t * 1.1), xx = Math.max(1.5 - C.KENAR + 1, Math.min(w.W + C.KENAR - 2.5, y.x)); c.strokeText(y.s, xx, yy); c.fillStyle = y.col; c.fillText(y.s, xx, yy); } c.globalAlpha = 1;
+    if (w.phase === "oyun" && w.sonSans > 0) {
+      const ad = w.sonKatil === R.me ? "SPACE İLE DİRİL!" : w.players[w.sonKatil].name.toLocaleUpperCase("tr") + " DİRİLEBİLİR";
+      [["SON ŞANS " + Math.ceil(w.sonSans), 1.5, "#ff5a36", 3.4], [ad, .95, "#fbeecb", 4.8]].forEach(([m, b0, col, yy]) => { c.font = `${b0}px Bungee, Impact, sans-serif`; const b = Math.min(b0, b0 * (w.W - 1) / c.measureText(m).width); c.font = `${b}px Bungee, Impact, sans-serif`; c.strokeStyle = INK; c.lineWidth = b * .26; c.strokeText(m, w.W / 2, yy); c.fillStyle = col; c.fillText(m, w.W / 2, yy); });
+    }
     if (w.phase === "geri") { const n = Math.ceil(w.geri), f = w.geri % 1; c.font = `${3.6 + f * 1.4}px Bungee, Impact, sans-serif`; c.strokeStyle = INK; c.lineWidth = .7; c.strokeText(n, w.W / 2, w.H * .42); c.fillStyle = "#ffc93c"; c.fillText(n, w.W / 2, w.H * .42);
       if (R.me >= 0 || !R.vitrin) { const ben = w.gods.includes(R.me), ad = ben ? "SENSİN!" : w.gods.map(i => w.players[i].name).join(" ve ").toLocaleUpperCase("tr"); [["TETRIS GOD", .95, "#fbeecb"], [ad, 1.5, ben ? "#ff5a36" : KAR[w.players[w.gods[0]].ch % 12].r]].forEach(([m, b, col], i) => { c.font = `${b}px Bungee, Impact, sans-serif`; b = Math.min(b, b * (w.W - 1) / c.measureText(m).width); c.font = `${b}px Bungee, Impact, sans-serif`; c.lineWidth = b * .28; c.strokeText(m, w.W / 2, w.H * .62 + i * 1.5); c.fillStyle = col; c.fillText(m, w.W / 2, w.H * .62 + i * 1.5); }); } }
   };
