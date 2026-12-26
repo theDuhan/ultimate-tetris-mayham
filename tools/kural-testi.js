@@ -68,9 +68,14 @@ const uzak = (w, i) => koy(w, w.players[i], w.W - 0.5, 20);   // diğer minyonu 
   for (const [x, y] of [[3, 21], [3, 20], [3, 19], [4, 19], [5, 19], [6, 19], [7, 19], [7, 20], [7, 21], [6, 20]]) blok(w, x, y); U.gridDegisti(w);
   koy(w, m, 4.5, 21.5); run(w, [0], 8); t("5 karelik kapalı odada boğulmaz", m.alive && w.oda[21 * w.W + 4] === 5 && m.air === C.BOGULMA);
 }
-{ // Space ile zıplama
-  const w = dunya(3), m = w.players[1]; uzak(w, 2); koy(w, m, 4.5, 21.57); let en = 99; for (let i = 0; i < 60; i++) { U.step(w, [0, i > 5 ? K.BOSLUK : 0], dt); en = Math.min(en, m.y); }
-  t("minyon Space ile de zıplar", 21.57 - en > 4, (21.57 - en).toFixed(2));
+{ // Space: blok koyma
+  let w = dunya(3), m = w.players[1]; uzak(w, 2); koy(w, m, 4.5, 21.57); run(w, [0, K.BOSLUK], 1.9); t("Space artık zıplatmaz, 2 sn dolmadan blok gelmez", Math.abs(m.y - 21.57) < 0.01 && !w.grid[21 * w.W + 4]);
+  run(w, [0, K.BOSLUK], 0.2); t("2 sn basılı tutunca blok gelir, minyon üstüne çıkar", w.grid[21 * w.W + 4] === 8 && m.ground && Math.abs(m.y - (21 - U.HH)) < 0.02, m.y.toFixed(2));
+  run(w, [0, K.BOSLUK], 2.05); t("basılı tutmaya devam edince üst üste koyar", w.grid[20 * w.W + 4] === 8 && Math.abs(m.y - (20 - U.HH)) < 0.02);
+  w = dunya(3); m = w.players[1]; uzak(w, 2); koy(w, m, 4.5, 21.57); run(w, [0, K.BOSLUK], 1.5); run(w, [0, K.BOSLUK | K.SAG], 0.05); run(w, [0, K.BOSLUK], 1); t("kıpırdayınca baştan başlar", !w.grid.some(v => v) && m.kan < 1.2);
+  w = dunya(3); m = w.players[1]; uzak(w, 2); blok(w, 3, 20); blok(w, 4, 20); blok(w, 5, 20); U.gridDegisti(w); koy(w, m, 4.5, 21.57); run(w, [0, K.BOSLUK], 2.2); t("tepesi kapalıysa blok konmaz", !w.grid[21 * w.W + 4] && m.alive);
+  w = dunya(4); m = w.players[1]; uzak(w, 3); koy(w, m, 4.5, 21.57); koy(w, w.players[2], 4.3, 21.57); run(w, [0, K.BOSLUK], 2.1); t("aynı karedeki diğer minyon da üste çıkar, ezilmez", w.players[2].alive && w.players[2].y < 21 && w.grid[21 * w.W + 4] === 8);
+  w = dunya(3); m = w.players[1]; koy(w, w.players[2], 0.5, 15); for (let x = 0; x < 10; x++) if (x !== 4) blok(w, x, 21); U.gridDegisti(w); koy(w, m, 4.5, 21.57); run(w, [0, K.BOSLUK], 2.05); const c = !!w.clear; run(w, [0], 1); t("minyon bloğu satırı doldurursa satır silinir", c && !w.grid.some(v => v));
 }
 { // satır silme
   const w = dunya(3), m = w.players[1]; uzak(w, 2); koy(w, w.players[2], 0.5, 18);

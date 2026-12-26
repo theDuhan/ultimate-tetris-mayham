@@ -72,7 +72,7 @@
     if ((b.t = (b.t || 0) - dt) <= 0) {
       b.t = 0.1 + w.rnd() * 0.06;
       const mx = Math.max(0, Math.min(w.W - 1, Math.floor(m.x))), my = Math.max(0, Math.min(w.H - 1, Math.floor(m.y)));
-      b.tirman = false; b.hx = m.x;
+      b.tirman = b.kur = false; b.hx = m.x;
       let ustu = false; for (let k = my - 1; k >= 0; k--) if (w.grid[k * w.W + mx]) { ustu = true; break; }
       const yol = ustu ? cikis(w, mx, my) : null;
       if (yol && yol.length > 1) { const s = yol[yol.length - 1]; b.hx = s[0] + 0.5; b.zip = yol.some(a => a[1] < my); }
@@ -113,6 +113,11 @@
         for (const d of [1, -1]) { let h = hs[mx]; for (let x = mx + d, c = 1; x >= 0 && x < w.W && c < 10; x += d, c++) { if (h - hs[x] > CIK) break; h = hs[x]; tara(x, c, d); } }
         b.sonx = best.x;
         b.hx = best.x + 0.5;
+        // Çukurdaysa ya da canı inşaat çekiyorsa ve üstünde taş yoksa blok koyup yükselir
+        if (b.usta === undefined) b.usta = w.rnd() < 0.25;
+        const tehlike = w.pieces.some(p => p && p.x - 2 < mx + 1 && p.x + 6 > mx && hs[mx] - p.y < 13);
+        const kenar = Math.min(mx ? hs[mx - 1] : 99, mx < w.W - 1 ? hs[mx + 1] : 99);
+        b.kur = !tehlike && hs[mx] > 5 && !w.arrows.length && (hs[mx] - kenar >= 2 || (b.usta && hs[mx] > w.H * 0.45)) && Math.abs(b.hx - m.x) < 0.8;
         // Çukur: iki yan da zıplama boyundan yüksekse walljump ile çık
         let l = mx, r = mx, h = hs[mx];
         while (l >= 0 && h - hs[l] <= CIK) { h = hs[l]; l--; } h = hs[mx];
@@ -121,6 +126,7 @@
         b.zip = false;
       }
     }
+    if (b.kur && m.ground && !b.zip) return b.f % 600 === 0 ? 0 : K.BOSLUK;
     let mk = 0; const dx = b.hx - m.x, d = Math.abs(dx) > 0.12 ? Math.sign(dx) : 0;
     b.f = (b.f || 0) + 1;
     if (b.tirman) {

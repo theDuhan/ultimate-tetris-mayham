@@ -16,6 +16,7 @@
     olum: () => { hisir(.3, 900, .9); ton(420, 60, .4, "sawtooth", .4); }, ok: () => hisir(.08, 3000, .35), carp: () => hisir(.05, 1800, .25),
     yumruk: () => { hisir(.12, 700, .9); ton(160, 480, .2, "sine", .7); }, mayin: () => ton(900, 90, .7, "sine", .6),
     at: () => ton(180, 90, .16, "sine", .6), patla: () => { hisir(.45, 500, 1); ton(120, 35, .45, "triangle", .9); },
+    blok: () => { hisir(.08, 700, .6); ton(240, 330, .12, "triangle", .7); },
     al: () => ton(500, 800, .08, "triangle", .5), koy: () => ton(700, 300, .1, "triangle", .5), olmaz: () => ton(140, 120, .12, "square", .2),
     hak: () => [660, 880, 1320].forEach((f, i) => ton(f, f, .18, "triangle", .5, i * .08)), diril: () => ton(200, 1200, .35, "triangle", .5),
     revenge: () => [392, 392, 784].forEach((f, i) => ton(f, f, .14, "sawtooth", .35, i * .1)), asist: () => ton(620, 700, .1, "triangle", .4),

@@ -289,8 +289,8 @@
     const m = w.players[mac.me]; if (!m) return ["İzliyorsun", 0]; if (w.phase === "son") return ["", 0];
     if (m.god) return ["← → kaydır, ↑ çevir, Z ters çevir, ↓ hızlandır. Taş yere değdiği an oturur.", 0];
     if (m.alive) {
-      if (m.noctl) return ["Yere düşene kadar kontrol yok", 1]; if (m.air < C.BOGULMA - .1) return ["Kapalı kaldın! Yol açılmazsa boğulacaksın", 1];
-      return ["A D koş, W ya da Space zıpla, havada duvarda yine basarsan walljump. S'yi basılı tutarsan patlarsın", 0];
+      if (m.noctl) return ["Yere düşene kadar kontrol yok", 1]; if (m.kan > 0) return ["Blok kuruluyor… kıpırdarsan iptal olur", 1]; if (m.air < C.BOGULMA - .1) return ["Kapalı kaldın! Yol açılmazsa boğulacaksın", 1];
+      return ["A D koş, W zıpla, duvarda yine W walljump. Space'i 2 sn basılı tut: altına blok koy. S basılı: patla", 0];
     }
     if (m.canRevive) return [UTM.dirilebilir(w, m) ? "Space: burada diril" : "Dirilme hakkın var: haritada boş bir yere uç", 1];
     if (m.carry >= 0) {

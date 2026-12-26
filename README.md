@@ -22,7 +22,7 @@ Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırm
 
 ## Güncelleme yaparken
 
-Bir dosyayı değiştirince `index.html` içindeki `?v=9` sayılarını artırın (`?v=10` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
+Bir dosyayı değiştirince `index.html` içindeki `?v=10` sayılarını artırın (`?v=11` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
 
 ## Dosyalar
 
@@ -42,6 +42,7 @@ Bir dosyayı değiştirince `index.html` içindeki `?v=9` sayılarını artırı
 - Hiç minyon kalmayınca, dirilme hakkı (kill, 3 asist ya da kalp) olan hayaletlere 5 saniye tanınır (`SON_SANS`). Hakkı olan yoksa ama kenarda kalp varsa yine 5 saniye vardır; ikisi de yoksa oyun hemen biter.
 - Kalp tuzaklarla aynı yerde, daha seyrek çıkar; aynı anda en çok 1 tane durur (`EN_COK_KALP`).
 - Kapalı oda 4 kareden büyükse boğulma olmaz (`BOGULMA_ALAN`).
+- Minyon Space'i 2 saniye basılı tutunca (`BLOK_SURE`) bulunduğu kareye 1 karelik blok koyup üstüne çıkar. Kıpırdarsa iptal olur. Blok normal taş gibi satır doldurur, üstüne tuzak konabilir.
 - Karakterler tektir: odada alınmış bir karakter seçilemez.
 - GOD taşı yere değdiği an oturur, kaydırma payı yoktur.
 - Buz ve Sıcak Zemin bloğun dört yanını da etkiler. Arbalet, Puncholine ve Bombacı tek yöne bakar. Mayın bloğun üstüne konur.

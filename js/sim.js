@@ -6,7 +6,7 @@
   const C = UTM.CFG, TUR = UTM.TUR;
   const T = UTM.TUS = { YUKARI: 1, SOL: 2, ASAGI: 4, SAG: 8, BOSLUK: 16, G_SOL: 64, G_SAG: 128, G_DON: 256, G_TERS: 512 };
   UTM.ANLIK = T.G_SOL | T.G_SAG | T.G_DON | T.G_TERS;   // tek seferlik GOD komutları
-  const ZIPLA = T.YUKARI | T.BOSLUK;                    // minyon W ile de Space ile de zıplar
+  const KUTU = 8;                                       // minyonun koyduğu 1 karelik blok
   const KALP = TUR.indexOf("kalp");
   const HW = C.GEN / 2, HH = C.BOY / 2, EPS = 1e-4;
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];         // yön: 0 yukarı, 1 sağ, 2 aşağı, 3 sol
@@ -50,7 +50,7 @@
         x: god ? W / 2 : (k + 1) * W / (minyon.length + 1), y: H - HH, vx: 0, vy: 0, ground: true, face: 1,
         lastWall: 0, coyote: 0, jbuf: 0, lock: 0, stun: 0, launch: 0, noctl: false, jumping: false, prev: 0,
         air: C.BOGULMA, sui: 0, score: 0, kills: 0, lines: 0, assistTop: 0, assists: 0, killedBy: -1, canRevive: false,
-        carry: -1, aim: null, tgt: null, eff: {}, ice: false, wall: 0
+        carry: -1, aim: null, tgt: null, eff: {}, ice: false, wall: 0, kan: 0, kanOk: false, blokT: 0
       };
     });
     if (w.auth) {
@@ -222,16 +222,36 @@
     w.pieces[g] = null; w.wait[g] = C.YENI_TAS_BEKLEME; w.lastGod = p.god;
     grid(w);
     ev(w, "otur", { x: p.x, y: p.y, c: p.type, r: p.rot });
+    satirBak(w, p.god);
+  }
+  function satirBak(w, god) { // dolan satırları silinmeye ayır; god -1 ise satırı minyon bloğu doldurmuştur
     const rows = [];
     for (let j = 0; j < w.H; j++) {
       let dolu = true; for (let x = 0; x < w.W; x++) if (!w.grid[j * w.W + x]) { dolu = false; break; }
       if (dolu && !(w.clear && w.clear.rows.includes(j))) rows.push(j);
     }
     if (rows.length) {
-      w.players[p.god].lines += rows.length;
+      if (god >= 0) w.players[god].lines += rows.length;
       w.clear = { rows: (w.clear ? w.clear.rows : []).concat(rows).sort((a, b) => a - b), t: C.SATIR_SILME };
-      ev(w, "satir", { r: rows, g: p.god });
+      ev(w, "satir", { r: rows, g: god });
     }
+  }
+  function blokKoy(w, m) { // minyonun bulunduğu kareye 1 karelik blok; minyon üstüne çıkar
+    const cx = Math.min(w.W - 1, Math.floor(m.x)), cy = Math.floor(m.y + HH - 0.05), ust = cy - HH, s = support(w, m);
+    const tasta = w.pieces.some(p => p && cells(p).some(c => Math.abs(p.x + c[0] - cx) < 1 && Math.abs(p.y + c[1] - cy) < 1));
+    const nx = [m.x, cx + 0.5].find(x => free(w, x, ust));
+    if (cy < 2 + C.BLOK_TAVAN || w.grid[cy * w.W + cx] || tasta || (s && s.p) || nx === undefined) return false;   // GOD'un doğma satırlarına konmaz
+    const yer = [];
+    for (const o of canli(w)) if (o !== m && o.x + HW > cx + EPS && o.x - HW < cx + 1 - EPS && o.y + HH > cy + EPS && o.y - HH < cy + 1 - EPS) {
+      const q = [[o.x, ust], [cx + 0.5, ust], [cx - HW, o.y], [cx + 1 + HW, o.y]].find(([x, y]) => free(w, x, y));
+      if (!q) return false;                                          // başka bir minyonu ezecekse konmaz
+      yer.push([o, q]);
+    }
+    for (const [o, q] of yer) { o.x = q[0]; o.y = q[1]; }
+    m.x = nx; m.y = ust; m.vy = 0;
+    w.grid[cy * w.W + cx] = KUTU; w.pid[cy * w.W + cx] = ++w.pidc; grid(w);
+    ev(w, "blok", { p: m.id, x: cx, y: cy }); satirBak(w, -1);
+    return true;
   }
   function removeRows(w) {
     const rows = w.clear.rows; w.clear = null;
@@ -332,7 +352,7 @@
     const z = inZone(w, m.x, m.y);
     if (z) { dt *= C.MAYIN_HIZ; effect(w, m, z.o); }
     const press = mask & ~m.prev; m.prev = mask;
-    if (press & ZIPLA) m.jbuf = 0.11;
+    if (press & T.YUKARI) m.jbuf = 0.11;
     const ctl = m.stun <= 0 && !m.noctl && m.launch <= 0;
     if (m.stun > 0) m.stun -= dt;
     // İntihar: S basılı
@@ -340,6 +360,13 @@
       m.sui += dt;
       if (m.sui >= C.INTIHAR) { kill(w, m, "intihar", -1, -1); if (!m.alive) return; }
     } else m.sui = 0;
+    // Blok kurma: Space basılı, yerde ve kıpırdamadan
+    if (press & T.BOSLUK) m.kanOk = true; else if (!(mask & T.BOSLUK)) m.kanOk = false;
+    if (m.blokT > 0) m.blokT -= dt;
+    if (m.kanOk && ctl && m.blokT <= 0 && m.ground && !m.sui && w.phase === "oyun" && !(mask & (T.SOL | T.SAG | T.YUKARI | T.ASAGI))) {
+      if (!w.clear && !w.falling) m.kan = Math.min(C.BLOK_SURE, m.kan + dt);
+      if (m.kan >= C.BLOK_SURE && w.auth) { m.kan = 0; if (blokKoy(w, m)) m.blokT = C.BLOK_BEKLEME; else ev(w, "olmaz", { p: m.id }); }
+    } else m.kan = 0;
     const dir = ctl && !m.sui ? ((mask & T.SAG ? 1 : 0) - (mask & T.SOL ? 1 : 0)) : 0;
     if (dir) m.face = dir;
     // Yatay
@@ -363,7 +390,7 @@
       }
     }
     // Dikey
-    if (m.jumping && m.vy < 0 && !(mask & ZIPLA)) m.vy += C.YERCEKIMI * 1.4 * dt;
+    if (m.jumping && m.vy < 0 && !(mask & T.YUKARI)) m.vy += C.YERCEKIMI * 1.4 * dt;
     m.vy += C.YERCEKIMI * dt;
     if (!m.ground && ctl && m.vy > C.DUVAR_KAYMA && ((dir < 0 && L === 1) || (dir > 0 && R === 1))) m.vy = C.DUVAR_KAYMA;
     if (m.vy > C.DUSME_TAVAN) m.vy = C.DUSME_TAVAN;
@@ -389,7 +416,7 @@
     if (!w.auth || !m.alive || w.phase !== "oyun") return;
     const etki = Object.keys(m.eff).map(Number).filter(o => m.eff[o] >= w.time && o !== owner && o !== m.id);
     m.alive = false; m.canRevive = false; m.assists = 0; m.carry = -1; m.aim = null; m.eff = {};
-    m.vx = m.vy = 0; m.stun = m.launch = m.sui = 0; m.noctl = false; m.killedBy = -1; m.air = C.BOGULMA;
+    m.vx = m.vy = 0; m.stun = m.launch = m.sui = m.kan = 0; m.kanOk = false; m.noctl = false; m.killedBy = -1; m.air = C.BOGULMA;
     ev(w, "olum", { p: m.id, c: neden, o: owner, g: god, x: +m.x.toFixed(2), y: +m.y.toFixed(2) });
     if (god >= 0) w.players[god].kills++;
     if (owner >= 0 && owner !== m.id) {
@@ -631,7 +658,7 @@
     const s = {
       k: w.tick, h: w.phase === "geri" ? 0 : w.phase === "oyun" ? 1 : 2, z: w.phase === "geri" ? r2(w.geri) : r2(w.time),
       p: w.players.map(m => m.god ? 0 : [(m.alive ? 1 : 0) | (m.ground ? 2 : 0) | (m.canRevive ? 4 : 0) | (m.face > 0 ? 8 : 0) | (m.stun > 0 ? 16 : 0) | (m.sui > 0 ? 32 : 0) | (m.launch > 0 || m.noctl ? 64 : 0) | (m.wall ? 128 : 0),
-        r2(m.x), r2(m.y), Math.round(m.vx * 10), Math.round(m.vy * 10), m.carry, Math.round(m.air * 10)].concat(m.aim ? [m.aim.cx, m.aim.cy, m.aim.dir] : [])),
+        r2(m.x), r2(m.y), Math.round(m.vx * 10), Math.round(m.vy * 10), m.carry, Math.round(m.air * 10), Math.round(m.kan * 20)].concat(m.aim ? [m.aim.cx, m.aim.cy, m.aim.dir] : [])),
       t: w.pieces.map(p => p ? [p.id, p.type, p.rot, p.x, r3(p.y), p.soft ? 1 : 0, r3(p.vx), r3(p.fx), p.bek, r3(p.ara)] : 0),
       o: w.arrows.map(a => [a.id, r2(a.x), r2(a.y), a.dir, a.o])
     };
@@ -652,7 +679,7 @@
     return s;
   }
   function packMe(m) { // kendi karakterinin tahmin için gereken tam durumu
-    return [r3(m.x), r3(m.y), r3(m.vx), r3(m.vy), m.lastWall, r3(m.coyote), r3(m.jbuf), r3(m.lock), r3(m.stun), r3(m.launch), m.noctl ? 1 : 0, m.jumping ? 1 : 0, m.prev, r3(m.sui), m.ice ? 1 : 0, m.tgt ? [m.tgt.cx, m.tgt.cy, m.tgt.dir] : 0];
+    return [r3(m.x), r3(m.y), r3(m.vx), r3(m.vy), m.lastWall, r3(m.coyote), r3(m.jbuf), r3(m.lock), r3(m.stun), r3(m.launch), m.noctl ? 1 : 0, m.jumping ? 1 : 0, m.prev, r3(m.sui), m.ice ? 1 : 0, r3(m.kan), m.kanOk ? 1 : 0, r3(Math.max(0, m.blokT)), m.tgt ? [m.tgt.cx, m.tgt.cy, m.tgt.dir] : 0];
   }
   function unpack(w, s, me, mine) {
     w.tick = s.k; w.phase = ["geri", "oyun", "son"][s.h]; if (s.h) w.time = s.z / 100; else w.geri = s.z / 100;
@@ -666,12 +693,12 @@
       const m = w.players[i], f = a[0];
       m.alive = !!(f & 1); m.ground = !!(f & 2); m.canRevive = !!(f & 4); m.face = f & 8 ? 1 : -1; m.stunned = !!(f & 16); m.suiing = !!(f & 32); m.flying = !!(f & 64); m.wall = f & 128 ? 1 : 0;
       m.x = a[1] / 100; m.y = a[2] / 100; m.vx = a[3] / 10; m.vy = a[4] / 10; m.carry = a[5]; m.air = a[6] / 10;
-      m.aim = a.length > 7 ? { cx: a[7], cy: a[8], dir: a[9] } : null;
+      m.aim = a.length > 8 ? { cx: a[8], cy: a[9], dir: a[10] } : null; if (i !== me) m.kan = a[7] / 20;
       if (i !== me) { m.stun = f & 16 ? 1 : 0; m.sui = f & 32 ? Math.min(C.INTIHAR, (m.sui || 0) + 0.05) : 0; m.launch = 0; m.noctl = !!(f & 64); }
     });
     if (mine) {
       const m = w.players[me], a = mine;
-      Object.assign(m, { x: a[0] / 1000, y: a[1] / 1000, vx: a[2] / 1000, vy: a[3] / 1000, lastWall: a[4], coyote: a[5] / 1000, jbuf: a[6] / 1000, lock: a[7] / 1000, stun: a[8] / 1000, launch: a[9] / 1000, noctl: !!a[10], jumping: !!a[11], prev: a[12], sui: a[13] / 1000, ice: !!a[14], tgt: a[15] ? { cx: a[15][0], cy: a[15][1], dir: a[15][2] } : null });
+      Object.assign(m, { x: a[0] / 1000, y: a[1] / 1000, vx: a[2] / 1000, vy: a[3] / 1000, lastWall: a[4], coyote: a[5] / 1000, jbuf: a[6] / 1000, lock: a[7] / 1000, stun: a[8] / 1000, launch: a[9] / 1000, noctl: !!a[10], jumping: !!a[11], prev: a[12], sui: a[13] / 1000, ice: !!a[14], kan: a[15] / 1000, kanOk: !!a[16], blokT: a[17] / 1000, tgt: a[18] ? { cx: a[18][0], cy: a[18][1], dir: a[18][2] } : null });
     }
     w.pieces = s.t.map((a, g) => a ? { id: a[0], type: a[1], rot: a[2], x: a[3], y: a[4] / 1000, soft: !!a[5], vx: a[6] / 1000, fx: a[7] / 1000, bek: a[8], ara: a[9] / 1000, god: w.gods[g] } : null);
     w.arrows = s.o.map(a => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, dir: a[3], o: a[4] }));

@@ -43,6 +43,9 @@ UTM.CFG = {
   BOGULMA: 5, NEFES_DOLMA: 2.5,           // kapalı odada dayanma süresi, açılınca dolma katı
   BOGULMA_ALAN: 4,                        // kapalı oda bundan büyükse boğulma olmaz (kare sayısı)
   INTIHAR: 1.5,
+  BLOK_SURE: 2,                           // Space'i bu kadar basılı tutunca minyon altına 1 karelik blok koyar
+  BLOK_BEKLEME: 0,                        // iki blok arasında bekleme süresi (0 = yok)
+  BLOK_TAVAN: 0,                          // oyun alanının en üstteki bu kadar satırına blok konamaz (0 = sınır yok)
 
   // ---- Hayalet ----
   HAYALET_HIZ: 9,
