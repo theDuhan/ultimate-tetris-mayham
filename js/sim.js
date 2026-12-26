@@ -7,6 +7,7 @@
   const T = UTM.TUS = { YUKARI: 1, SOL: 2, ASAGI: 4, SAG: 8, BOSLUK: 16, G_SOL: 64, G_SAG: 128, G_DON: 256, G_TERS: 512 };
   UTM.ANLIK = T.G_SOL | T.G_SAG | T.G_DON | T.G_TERS;   // tek seferlik GOD komutları
   const ZIPLA = T.YUKARI | T.BOSLUK;                    // minyon W ile de Space ile de zıplar
+  const KALP = TUR.indexOf("kalp");
   const HW = C.GEN / 2, HH = C.BOY / 2, EPS = 1e-4;
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];         // yön: 0 yukarı, 1 sağ, 2 aşağı, 3 sol
 
@@ -30,8 +31,8 @@
 
   // ---------- Dünya ----------
   function yeniDunya(opt) {
-    // opt: {players:[{name, ch, bot}], gods:[i], W, rnd}
-    const n = opt.players.length, W = opt.W || C.genislik(n), H = C.SATIR;
+    // opt: {players:[{name, ch, bot}], gods:[i], W, H, rnd}; H oyun alanının yüksekliği
+    const n = opt.players.length, W = opt.W || C.genislik(n), H = (opt.H || C.YUKSEKLIK) + 2;
     const w = {
       auth: opt.auth !== false, rnd: opt.rnd || Math.random, W, H, n,
       gods: opt.gods, phase: "geri", geri: C.GERI_SAYIM, time: 0, tick: 0,
@@ -443,7 +444,7 @@
         } else if (m.carry < 0) {
           let b = null, bd = C.ALMA_MENZIL;
           for (const it of w.items) { const d = Math.hypot(it.x - m.x, it.y - m.y); if (d < bd) { bd = d; b = it; } }
-          if (b) { m.carry = b.kind; w.items.splice(w.items.indexOf(b), 1); ev(w, "al", { p: m.id }); }
+          if (b) { w.items.splice(w.items.indexOf(b), 1); ev(w, "al", { p: m.id }); if (b.kind === KALP) hakVer(w, m); else m.carry = b.kind; }
         } else { m.aim = hedef(w, m); if (!m.aim) ev(w, "olmaz", { p: m.id }); }
       }
       if (m.aim) {
@@ -475,8 +476,9 @@
 
   // ---------- Tuzaklar ----------
   function esyaDogur(w) {
-    let s = 0, r, kind = 0; for (const k of TUR) s += C.TUZAK_SANS[k];
-    r = w.rnd() * s; for (let i = 0; i < TUR.length; i++) { r -= C.TUZAK_SANS[TUR[i]]; if (r <= 0) { kind = i; break; } }
+    const kalpDolu = w.items.filter(i => i.kind === KALP).length >= C.EN_COK_KALP, agr = i => (i === KALP && kalpDolu ? 0 : C.TUZAK_SANS[TUR[i]] || 0);
+    let s = 0, r, kind = 0; for (let i = 0; i < TUR.length; i++) s += agr(i);
+    r = w.rnd() * s; for (let i = 0; i < TUR.length; i++) { r -= agr(i); if (agr(i) && r <= 0) { kind = i; break; } }
     let x, y;
     for (let k = 0; k < 12; k++) {
       x = 0.9 + w.rnd() * (C.KENAR - 1.8); x = w.rnd() < 0.5 ? -x : w.W + x; y = 2.5 + w.rnd() * (w.H - 3.5);
@@ -589,10 +591,10 @@
     }
     trapsStep(w, dt); bombStep(w, dt);
     if ((w.itemT -= dt) <= 0) { w.itemT = C.tuzakAralik(w.n); esyaDogur(w); }
-    // Bitiş: yaşayan minyon kalmadı. Dirilme hakkı olan hayalet varsa kısa bir süre tanınır.
+    // Bitiş: yaşayan minyon kalmadı. Dirilme hakkı olan hayalet ya da kenarda alınabilecek kalp varsa kısa bir süre tanınır.
     if (w.players.some(m => m.alive)) w.sonSans = 0;
     else if (w.sonSans > 0) { if ((w.sonSans -= dt) <= 0) bitir(w, "god"); }
-    else if (C.SON_SANS > 0 && w.players.some(m => m.canRevive)) { w.sonSans = C.SON_SANS; ev(w, "sonsans", {}); }
+    else if (C.SON_SANS > 0 && (w.players.some(m => m.canRevive) || w.items.some(i => i.kind === KALP))) { w.sonSans = C.SON_SANS; ev(w, "sonsans", {}); }
     else bitir(w, "god");
   }
   function bitir(w, kim) {

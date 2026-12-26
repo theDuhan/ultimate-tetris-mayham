@@ -163,7 +163,15 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
   let n = 0, son = 0; for (let i = 0; i < 60 * 12; i++) { U.step(w, [0], dt); for (const e of w.ev) if (e.i > son) { son = e.i; if (e.k === "at") n++; } } t("bombaları sürekli atar (12 sn'de 3)", n >= 3 && n <= 4, n);
 }
 { // lobiden seçilen genişlik ve GOD sayısı
-  const w = U.yeniDunya({ players: Array.from({ length: 6 }, (_, i) => ({ name: "P" + i, ch: i })), gods: [1, 3, 5], W: 15, rnd }); w.phase = "oyun"; w.wait = [0, 0, 0]; run(w, [], 0.1);
-  t("genişlik ve GOD sayısı lobiden gelir, her GOD kendi şeridinde başlar", w.W === 15 && w.pieces.every(Boolean) && w.pieces.map(p => p.god).join() === "1,3,5", w.pieces.map(p => p.x).join(","));
+  const w = U.yeniDunya({ players: Array.from({ length: 6 }, (_, i) => ({ name: "P" + i, ch: i })), gods: [1, 3, 5], W: 15, H: 28, rnd }); w.phase = "oyun"; w.wait = [0, 0, 0]; run(w, [], 0.1);
+  t("genişlik, yükseklik ve GOD sayısı lobiden gelir, her GOD kendi şeridinde başlar", w.W === 15 && w.H === 30 && w.pieces.every(Boolean) && w.pieces.map(p => p.god).join() === "1,3,5", w.pieces.map(p => p.x).join(","));
+}
+{ // kalp
+  const KALP = U.TUR.indexOf("kalp"), w = dunya(4), h = w.players[1]; olur(w, 1); uzak(w, 2); uzak(w, 3); w.items.push({ id: 1, kind: KALP, x: -2, y: 10 }); koy(w, h, -2, 10.4);
+  U.step(w, [0, K.BOSLUK], dt); t("kalbi alan hayalet dirilme hakkı kazanır", h.canRevive && h.carry < 0 && !w.items.length); U.step(w, [0, 0], dt);
+  U.step(w, [0, K.BOSLUK], dt); t("harita dışında dirilemez", !h.alive && h.canRevive); U.step(w, [0, 0], dt); koy(w, h, 4.5, 12); U.step(w, [0, K.BOSLUK], dt); t("haritada Space ile doğar", h.alive && !h.canRevive);
+  let en = 0; for (let i = 0; i < 400; i++) { w.itemT = 0; U.step(w, [0], dt); en = Math.max(en, w.items.filter(x => x.kind === KALP).length); } t("aynı anda en çok 1 kalp durur", en === 1);
+  const v = dunya(3), g = v.players[1]; olur(v, 1); koy(v, g, -2, 10); v.items.push({ id: 1, kind: KALP, x: -2, y: 10 }); U.kill(v, v.players[2], "ezilme", -1, 0); run(v, [0], 1); const a = v.phase; U.step(v, [0, K.BOSLUK], dt); U.step(v, [0], dt); koy(v, g, 4.5, 12); U.step(v, [0, K.BOSLUK], dt); U.step(v, [0], dt);
+  t("hiç minyon kalmasa da kenardaki kalp 5 sn içinde alınıp dirilinebilir", a === "oyun" && g.alive && v.phase === "oyun");
 }
 console.log("\n" + ok + " tamam, " + bad + " hata"); process.exit(bad ? 1 : 0);

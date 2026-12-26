@@ -12,8 +12,9 @@ UTM.CFG = {
   godSayisi: n => (n >= 8 ? 2 : 1),       // 8 kişiden itibaren 2 GOD
   // Lobideki sınırlar:
   EN_AZ_GENISLIK: 8, EN_COK_GENISLIK: 40,
+  EN_AZ_YUKSEKLIK: 12, EN_COK_YUKSEKLIK: 32,
   EN_COK_GOD: 4, GOD_SERIT: 5,            // her GOD için haritada en az bu kadar genişlik gerekir
-  SATIR: 22,                              // üstteki 2 satır taşın doğduğu yer, 20'si oyun alanı
+  YUKSEKLIK: 20,                          // önerilen oyun alanı yüksekliği (taşın doğduğu 2 satır buna eklenir)
   KENAR: 4,                               // sağ ve soldaki tuzak alanının genişliği
 
   // ---- Tetris GOD ----
@@ -61,7 +62,8 @@ UTM.CFG = {
   BOMBA_ALAN: 1.7,                        // patlama yarıçapı
   BOMBA_YERCEKIMI: 16, BOMBA_HIZ: 5,
   ASIST_PENCERE: 3,                       // etkiden sonra kaç saniye içindeki ölüm asist sayılır
-  TUZAK_SANS: { arbalet: 25, buz: 15, yumruk: 25, sicak: 20, mayin: 15, bomba: 20 },
+  TUZAK_SANS: { arbalet: 25, buz: 15, yumruk: 25, sicak: 20, mayin: 15, bomba: 20, kalp: 10 },   // çıkma ağırlıkları
+  EN_COK_KALP: 1,                         // aynı anda haritada en çok kaç kalp durabilir
 
   // ---- Puan ----
   PUAN_SANIYE: 1, PUAN_KILL: 30, PUAN_REVENGE: 60, PUAN_ASIST: 10,
@@ -75,6 +77,7 @@ UTM.TUZAK = {
   yumruk:  { ad: "Puncholine", yonlu: true, bilgi: "Önüne geleni yumruklar" },
   sicak:   { ad: "Dikkat Sıcak Zemin!", yonlu: false, bilgi: "1 sn uyarır, 4 sn yakar" },
   mayin:   { ad: "Temporal Kayma Mayını", yonlu: false, bilgi: "Üstüne taş gelince zamanı yavaşlatır" },
-  bomba:   { ad: "Bombacı", yonlu: true, bilgi: "Yavaşça bomba atar, fitili bitince çevresi patlar" }
+  bomba:   { ad: "Bombacı", yonlu: true, bilgi: "Yavaşça bomba atar, fitili bitince çevresi patlar" },
+  kalp:    { ad: "Kalp", yonlu: false, bilgi: "Alan hayalet Space ile dirilir" }   // tuzak değil, bloğa konmaz
 };
 UTM.TUR = Object.keys(UTM.TUZAK);

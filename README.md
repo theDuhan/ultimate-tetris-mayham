@@ -12,7 +12,7 @@
 
 1. Bir kişi **Oda kur**'a basar, çıkan 4 harfli kodu ya da bağlantıyı paylaşır.
 2. Diğerleri kodu yazıp **Katıl** der. Boş koltukları botlar doldurur.
-3. Odayı kuran lobide oyuncu sayısını, GOD sayısını, kimlerin GOD olacağını ve harita genişliğini ayarlayabilir; dokunulmazsa önerilenler kullanılır.
+3. Odayı kuran lobide oyuncu sayısını, GOD sayısını, kimlerin GOD olacağını, harita genişliğini ve yüksekliğini ayarlayabilir; dokunulmazsa önerilenler kullanılır.
 4. Oyunu odayı kuran başlatır. Oyun onun tarayıcısında çalışır; o çıkarsa oda kapanır.
 
 Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırmak için PeerJS'in ücretsiz sunucusu kullanılır. İnterneti en iyi olan kişinin odayı kurması önerilir (12 kişide yaklaşık 1-1,5 Mbit/sn yükleme).
@@ -22,7 +22,7 @@ Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırm
 
 ## Güncelleme yaparken
 
-Bir dosyayı değiştirince `index.html` içindeki `?v=7` sayılarını artırın (`?v=8` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
+Bir dosyayı değiştirince `index.html` içindeki `?v=8` sayılarını artırın (`?v=9` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
 
 ## Dosyalar
 
@@ -39,7 +39,8 @@ Bir dosyayı değiştirince `index.html` içindeki `?v=7` sayılarını artırı
 
 ## Dökümanda olmayıp bizim seçtiklerimiz
 
-- Hiç minyon kalmayınca, dirilme hakkı (kill ya da 3 asist) olan hayaletlere 5 saniye tanınır (`SON_SANS`). Hakkı olan kimse yoksa oyun hemen biter.
+- Hiç minyon kalmayınca, dirilme hakkı (kill, 3 asist ya da kalp) olan hayaletlere 5 saniye tanınır (`SON_SANS`). Hakkı olan yoksa ama kenarda kalp varsa yine 5 saniye vardır; ikisi de yoksa oyun hemen biter.
+- Kalp tuzaklarla aynı yerde, daha seyrek çıkar; aynı anda en çok 1 tane durur (`EN_COK_KALP`).
 - Kapalı oda 4 kareden büyükse boğulma olmaz (`BOGULMA_ALAN`).
 - Karakterler tektir: odada alınmış bir karakter seçilemez.
 - GOD taşı yere değdiği an oturur, kaydırma payı yoktur.

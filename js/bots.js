@@ -158,8 +158,8 @@
       }
       const v = w.players[b.v]; if (v) { tx = v.x + b.ox; ty = v.y + 0.2; bas = Math.hypot(tx - m.x, ty - m.y) < 1 && !!UTM.hedef(w, m); }
     } else {
-      let bd = 1e9; for (const it of w.items) { const d = Math.hypot(it.x - m.x, it.y - m.y); if (d < bd) { bd = d; tx = it.x; ty = it.y; } }
-      bas = bd < 0.9;
+      let bd = 1e9; for (const it of w.items) { const d = Math.hypot(it.x - m.x, it.y - m.y) - (TUR[it.kind] === "kalp" ? 14 : 0); if (d < bd) { bd = d; tx = it.x; ty = it.y; } }
+      bas = Math.hypot(tx - m.x, ty - m.y) < 0.9;
       if (bd === 1e9) { tx = m.x < w.W / 2 ? -2 : w.W + 2; ty = w.H / 2; }
     }
     let mk = 0; const dx = tx - m.x, dy = ty - m.y;

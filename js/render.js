@@ -82,6 +82,9 @@
       c.fillStyle = mix("#a8522d", "#ffd63d", h); c.beginPath(); c.moveTo(.02, -.08); c.bezierCurveTo(.16, .04, .16, .28, 0, .28); c.bezierCurveTo(-.16, .28, -.14, .08, .02, -.08); c.fill();
     } else if (kind === "buz") {
       c.strokeStyle = "#2f86b8"; c.lineWidth = .13; const kol = () => { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; c.beginPath(); c.moveTo(Math.cos(a) * .34, Math.sin(a) * .34); c.lineTo(-Math.cos(a) * .34, -Math.sin(a) * .34); c.stroke(); } }; kol(); c.strokeStyle = "#f2fdff"; c.lineWidth = .065; kol();
+    } else if (kind === "kalp") {
+      const k = 1 + Math.sin(t * 6) * .07; c.save(); c.scale(k, k); c.fillStyle = "#ff3b5c"; c.beginPath(); c.moveTo(0, .36); c.bezierCurveTo(-.62, -.06, -.4, -.46, -.16, -.38); c.quadraticCurveTo(-.04, -.34, 0, -.2); c.quadraticCurveTo(.04, -.34, .16, -.38); c.bezierCurveTo(.4, -.46, .62, -.06, 0, .36); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = "rgba(255,255,255,.75)"; c.beginPath(); c.ellipse(-.19, -.18, .08, .05, -.7, 0, TAU); c.fill(); c.restore();
     } else if (kind === "bomba") {
       c.fillStyle = INK; c.beginPath(); c.arc(0, -.24, .19, 0, TAU); c.fill(); c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.arc(-.07, -.31, .05, 0, TAU); c.fill();
       c.fillStyle = "#4f8f5b"; c.beginPath(); c.moveTo(-.27, -.2); c.lineTo(.27, -.2); c.lineTo(.21, .24); c.lineTo(-.21, .24); c.closePath(); c.fill(); c.stroke();
@@ -115,7 +118,7 @@
   R.boyut = () => { dpr = Math.min(2, devicePixelRatio || 1); const b = cv.getBoundingClientRect(), W = Math.max(1, Math.round(b.width * dpr)), H = Math.max(1, Math.round(b.height * dpr)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; arkaKey = ""; } };
 
   function arkaplan(w, s, ox, oy) {
-    const key = [cv.width, cv.height, w.W, s.toFixed(2), ox | 0, oy | 0].join(); if (key === arkaKey) return; arkaKey = key;
+    const key = [cv.width, cv.height, w.W, w.H, s.toFixed(2), ox | 0, oy | 0].join(); if (key === arkaKey) return; arkaKey = key;
     arka = arka || document.createElement("canvas"); arka.width = cv.width; arka.height = cv.height; const c = arka.getContext("2d"), W = cv.width, H = cv.height;
     let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0c4650"); g.addColorStop(1, "#2f9a92"); c.fillStyle = g; c.fillRect(0, 0, W, H);
     // güneş halesi
@@ -252,7 +255,7 @@
     c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
     R.yazi = R.yazi.filter(y => (y.t += dt) < 1.3); for (const y of R.yazi) { const k = Math.min(1, y.t * 8), b = Math.max(y.b, 13 * dpr / s); c.globalAlpha = Math.min(1, (1.3 - y.t) * 3); c.font = `${b * k}px Bungee, Impact, sans-serif`; c.strokeStyle = INK; c.lineWidth = b * .24; const yy = Math.max(1, y.y - y.t * 1.1), xx = Math.max(1.5 - C.KENAR + 1, Math.min(w.W + C.KENAR - 2.5, y.x)); c.strokeText(y.s, xx, yy); c.fillStyle = y.col; c.fillText(y.s, xx, yy); } c.globalAlpha = 1;
     if (w.phase === "oyun" && w.sonSans > 0) {
-      const hak = w.players.filter(m => m.canRevive), ad = hak.some(m => m.id === R.me) ? "SPACE İLE DİRİL!" : hak.length === 1 ? hak[0].name.toLocaleUpperCase("tr") + " DİRİLEBİLİR" : hak.length + " HAYALET DİRİLEBİLİR";
+      const hak = w.players.filter(m => m.canRevive), ad = hak.some(m => m.id === R.me) ? "SPACE İLE DİRİL!" : !hak.length ? "KALBİ KAP!" : hak.length === 1 ? hak[0].name.toLocaleUpperCase("tr") + " DİRİLEBİLİR" : hak.length + " HAYALET DİRİLEBİLİR";
       [["SON ŞANS " + Math.ceil(w.sonSans), 1.5, "#ff5a36", 3.4], [ad, .95, "#fbeecb", 4.8]].forEach(([m, b0, col, yy]) => { c.font = `${b0}px Bungee, Impact, sans-serif`; const b = Math.min(b0, b0 * (w.W - 1) / c.measureText(m).width); c.font = `${b}px Bungee, Impact, sans-serif`; c.strokeStyle = INK; c.lineWidth = b * .26; c.strokeText(m, w.W / 2, yy); c.fillStyle = col; c.fillText(m, w.W / 2, yy); });
     }
     if (w.phase === "geri") { const n = Math.ceil(w.geri), f = w.geri % 1; c.font = `${3.6 + f * 1.4}px Bungee, Impact, sans-serif`; c.strokeStyle = INK; c.lineWidth = .7; c.strokeText(n, w.W / 2, w.H * .42); c.fillStyle = "#ffc93c"; c.fillText(n, w.W / 2, w.H * .42);
@@ -302,6 +305,7 @@
     karakter(c, m.ch, { hay: !m.alive, yuz: m.face, kos: m.alive && m.ground && Math.abs(m.vx) > 1, t: t + m.id, stun, sui, bog });
     c.restore();
     if (m.carry >= 0) { c.save(); c.translate(0, -.78); c.scale(.62, .62); c.fillStyle = "#fbeecb"; c.strokeStyle = INK; c.lineWidth = .08; c.beginPath(); c.arc(0, 0, .56, 0, TAU); c.fill(); c.stroke(); simge(c, TUR[m.carry], t, 0); c.restore(); }
+    if (!m.alive && m.canRevive) { c.save(); c.translate(.5, -.42); c.scale(.55, .55); simge(c, "kalp", t + m.id, 0); c.restore(); }   // dirilme hakkı işareti
     if (stun) for (let i = 0; i < 3; i++) { const a = t * 6 + i * TAU / 3; c.fillStyle = "#ffd21f"; c.beginPath(); c.arc(Math.cos(a) * .36, -.58 + Math.sin(a) * .1, .07, 0, TAU); c.fill(); }
     if (bog) { const q = Math.max(0, m.air / C.BOGULMA); c.fillStyle = INK; rr(c, -.52, -.98, 1.04, .24, .12); c.fill(); c.fillStyle = q < .35 ? "#ff4a3d" : "#4cc4f0"; rr(c, -.46, -.93, .92 * q, .14, .07); c.fill(); if (Math.random() < dt * 6) P(d.x + .1, d.y - .3, 0, -2.4, .5, .06, "#bfeaff"); }
     // isim ve intikam hedefi
