@@ -1,7 +1,8 @@
 /* Akış: menü, lobi, oyun döngüsü, klavye, ağ mesajları ve oyun içi göstergeler. */
 {
   "use strict";
-  const C = UTM.CFG, K = UTM.TUS, R = UTM.Cizim, Ses = UTM.Ses, $ = i => document.getElementById(i), DT = 1 / 60, SURUM = 4;
+  const C = UTM.CFG, K = UTM.TUS, R = UTM.Cizim, Ses = UTM.Ses, $ = i => document.getElementById(i), DT = 1 / 60,
+    SAYFA = +(((document.querySelector('script[src*="main.js"]') || {}).src || "").split("?v=")[1]) || 0, SURUM = "4." + SAYFA;   // aynı odadakiler aynı sürümde olmalı
   const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const temizAd = s => String(s || "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 12);
   const BOTAD = ["Lokum", "Simit", "Poğaça", "Ayran", "Mantı", "Pide", "Kumpir", "Boza", "Turşu", "Helva", "Çiğdem", "Leblebi"];
@@ -303,6 +304,19 @@
   $("nEksi").onclick = () => sayi(-1); $("nArti").onclick = () => sayi(1); $("godSec").onchange = e => { S.ayar.god = e.target.value; yayinla(); };
   $("kopya").onclick = async () => { const u = location.origin === "null" || location.protocol === "file:" ? S.kod : location.href.split("#")[0] + "#" + S.kod; try { await navigator.clipboard.writeText(u); bildir("Kopyalandı"); } catch (e) { bildir("Kodu paylaşın: " + S.kod); } };
   addEventListener("resize", yerlestir); addEventListener("pagehide", () => { if (S.oda) S.oda.kapat(); if (S.hat) S.hat.kapat(); });
+
+  // ---------- Kendini güncelleme: menüdeyken yeni sürüm çıktıysa sayfa kendiliğinden yenilenir ----------
+  async function guncelle() {
+    if (!SAYFA || !/^http/.test(location.protocol) || S.rol || document.hidden || /INPUT|SELECT/.test(document.activeElement.tagName)) return;
+    try {
+      const t = await (await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" })).text(), y = +(t.match(/main\.js\?v=(\d+)/) || [])[1] || 0;
+      if (y <= SAYFA || S.rol) return;
+      if (sessionStorage.getItem("utm-yeni") === String(y)) { $("surum").textContent = "Yeni sürüm (" + y + ") hazır. Ctrl+F5 ile yenile."; return; }
+      sessionStorage.setItem("utm-yeni", y); location.reload();
+    } catch (e) {}
+  }
+  $("surum").textContent = SAYFA ? "Sürüm " + SAYFA : ""; setTimeout(guncelle, 1500); setInterval(guncelle, 45000);
+  $("ad").addEventListener("change", adim);
 
   // ---------- Açılış ----------
   try { $("ad").value = localStorage.getItem("utm-ad") || ""; } catch (e) {} if (!$("ad").value) $("ad").value = "Oyuncu" + (10 + Math.floor(Math.random() * 90));

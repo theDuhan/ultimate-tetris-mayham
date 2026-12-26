@@ -41,7 +41,8 @@ label{font-weight:700}
 #cevrimici{display:grid;gap:12px}
 #kod{text-transform:uppercase;font-weight:700;letter-spacing:.12em}
 #kod::placeholder{text-transform:none;letter-spacing:0;font-weight:500;color:#5e6a63}
-#durum{margin:0;font-size:15px}#durum:empty{display:none}
+#durum{margin:0;font-size:15px}#durum:empty,#surum:empty{display:none}
+#surum{margin:0;font-size:13px;color:#5b5a45}
 #tuslar h2{font-size:20px}
 dl{margin:0;display:grid;gap:8px;font-size:15px}dt{font-weight:700}dd{margin:0;line-height:1.75}
 #yer{min-height:260px;position:sticky;top:0;height:100vh;height:100dvh}
