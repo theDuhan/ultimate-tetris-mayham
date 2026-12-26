@@ -143,7 +143,7 @@
     const p = w.pieces[g], god = w.players[w.gods[g]], cx = w.W * (g + .5) / w.gods.length, r = KAR[god.ch % 12].r;
     const b = R.bak[g] = R.bak[g] || { x: 0, y: 1, a: 0 }, tx = p ? Math.max(-1, Math.min(1, (p.x + 1.5 - cx) / 5)) : 0, ty = p ? Math.min(1, p.y / 8 + .25) : .3, k = 1 - Math.exp(-dt * 9);
     b.x += (tx - b.x) * k; b.y += (ty - b.y) * k; b.a += ((p && p.soft ? 1 : 0) - b.a) * k; b.gul = Math.max(0, (b.gul || 0) - dt);
-    c.save(); c.translate(cx, -1.12 + Math.sin(t * 1.6 + g) * .05); c.lineWidth = .1; c.strokeStyle = INK; c.lineJoin = "round";
+    c.save(); c.translate(cx, -1.12 + Math.sin(t * 1.6 + g) * .05); { const k = Math.min(1, w.W / w.gods.length / 6); c.translate(0, 1.1); c.scale(k, k); c.translate(0, -1.1); }   // dar şeritte yüz küçülür c.lineWidth = .1; c.strokeStyle = INK; c.lineJoin = "round";
     // ışın tacı
     for (let i = -4; i <= 4; i++) { const a = -Math.PI / 2 + i * .27; c.fillStyle = i % 2 ? r : "#ffc93c"; c.beginPath(); c.moveTo(Math.cos(a - .1) * 1.7, Math.sin(a - .1) * 1.1); c.lineTo(Math.cos(a) * 2.75, Math.sin(a) * 1.85); c.lineTo(Math.cos(a + .1) * 1.7, Math.sin(a + .1) * 1.1); c.closePath(); c.fill(); c.stroke(); }
     // kulaklıklar

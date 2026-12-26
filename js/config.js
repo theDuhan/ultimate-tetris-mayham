@@ -7,8 +7,12 @@ UTM.CFG = {
   // ---- Oyuncular ve harita ----
   EN_AZ_OYUNCU: 3,
   EN_COK_OYUNCU: 12,
+  // Lobide değiştirilmezse kullanılan öneriler:
   genislik: n => 10 + (n - 3) * 2,        // 3 kişi 10, 12 kişi 28 kare
   godSayisi: n => (n >= 8 ? 2 : 1),       // 8 kişiden itibaren 2 GOD
+  // Lobideki sınırlar:
+  EN_AZ_GENISLIK: 8, EN_COK_GENISLIK: 40,
+  EN_COK_GOD: 4, GOD_SERIT: 5,            // her GOD için haritada en az bu kadar genişlik gerekir
   SATIR: 22,                              // üstteki 2 satır taşın doğduğu yer, 20'si oyun alanı
   KENAR: 4,                               // sağ ve soldaki tuzak alanının genişliği
 

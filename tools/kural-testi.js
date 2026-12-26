@@ -162,4 +162,8 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
   t("bombacı bomba atar, fitil bitince çevresini patlatır", at && y && !m.alive && !w.bombs.length); t("uzaktaki ölmez, kill tuzak sahibine yazılır", w.players[3].alive && w.players[1].kills === 1 && w.players[1].canRevive);
   let n = 0, son = 0; for (let i = 0; i < 60 * 12; i++) { U.step(w, [0], dt); for (const e of w.ev) if (e.i > son) { son = e.i; if (e.k === "at") n++; } } t("bombaları sürekli atar (12 sn'de 3)", n >= 3 && n <= 4, n);
 }
+{ // lobiden seçilen genişlik ve GOD sayısı
+  const w = U.yeniDunya({ players: Array.from({ length: 6 }, (_, i) => ({ name: "P" + i, ch: i })), gods: [1, 3, 5], W: 15, rnd }); w.phase = "oyun"; w.wait = [0, 0, 0]; run(w, [], 0.1);
+  t("genişlik ve GOD sayısı lobiden gelir, her GOD kendi şeridinde başlar", w.W === 15 && w.pieces.every(Boolean) && w.pieces.map(p => p.god).join() === "1,3,5", w.pieces.map(p => p.x).join(","));
+}
 console.log("\n" + ok + " tamam, " + bad + " hata"); process.exit(bad ? 1 : 0);

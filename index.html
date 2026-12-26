@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Ultimate Tetris Mayham: 3-12 kişilik asimetrik parti oyunu prototipi. Bir oyuncu Tetris GOD olup taş indirir, diğerleri minyon olarak hayatta kalmaya çalışır; ölenler hayalet olup bloklara tuzak kurar. Klavyeyle, botlara karşı ya da oda koduyla oynanır. Turkuaz tapınak ve kum rengi kuyu görünümü.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c4650'/%3E%3Cpath d='M4 18h8v-8h8v8h8v8H4z' fill='%23ffc93c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body class="menude">
 <canvas id="sahne" aria-label="Oyun alanı"></canvas>
@@ -19,7 +19,7 @@
 
 <main id="menu">
   <div class="sol">
-    <h1>Ultimate<br>Tetris<br>Mayham</h1>
+    <h1>Ultimate <br>Tetris <br>Mayham</h1>
     <div class="kart" id="giris">
       <label for="ad">Oyuncu adın</label>
       <input id="ad" maxlength="12" autocomplete="off" spellcheck="false">
@@ -37,8 +37,10 @@
       <ul id="koltuklar"></ul>
       <div class="secici" id="lobiKar" role="group" aria-label="Karakterini değiştir"></div>
       <div id="ayarlar">
-        <div class="satir"><span id="nEt">Toplam oyuncu</span><div class="sayac"><button id="nEksi" type="button" aria-label="Azalt">&minus;</button><b id="nSayi">6</b><button id="nArti" type="button" aria-label="Artır">+</button></div></div>
-        <div class="satir"><label for="godSec">Tetris GOD</label><select id="godSec"></select></div>
+        <div class="satir"><span id="nEt">Toplam oyuncu</span><div class="sayac"><button id="nEksi" type="button" aria-label="Oyuncu azalt">&minus;</button><b id="nSayi">6</b><button id="nArti" type="button" aria-label="Oyuncu artır">+</button></div></div>
+        <div class="satir"><span>Tetris GOD sayısı</span><div class="sayac"><button id="gEksi" type="button" aria-label="GOD azalt">&minus;</button><b id="gSayi">1</b><button id="gArti" type="button" aria-label="GOD artır">+</button></div></div>
+        <div><div class="satir"><label for="gen">Harita genişliği</label><b id="genSayi"></b></div><input id="gen" type="range" min="8" max="40" step="1"></div>
+        <button id="oneri" type="button">Önerilen ayarlara dön</button>
       </div>
       <p id="lobiNot"></p>
       <button class="ana" id="basla" type="button">Başlat</button>
@@ -71,13 +73,13 @@
 <div id="dokun" aria-hidden="true"><div><button data-t="KeyA">&larr;</button><button data-t="KeyS">&darr;</button><button data-t="KeyD">&rarr;</button></div><div><button data-t="Space">Space</button><button data-t="KeyW">&uarr;</button></div></div>
 <div id="bildirim" role="status"></div>
 
-<script src="lib/peerjs.min.js?v=6"></script>
-<script src="js/config.js?v=6"></script>
-<script src="js/sim.js?v=6"></script>
-<script src="js/bots.js?v=6"></script>
-<script src="js/render.js?v=6"></script>
-<script src="js/sound.js?v=6"></script>
-<script src="js/net.js?v=6"></script>
-<script src="js/main.js?v=6"></script>
+<script src="lib/peerjs.min.js?v=7"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/sim.js?v=7"></script>
+<script src="js/bots.js?v=7"></script>
+<script src="js/render.js?v=7"></script>
+<script src="js/sound.js?v=7"></script>
+<script src="js/net.js?v=7"></script>
+<script src="js/main.js?v=7"></script>
 </body>
 </html>

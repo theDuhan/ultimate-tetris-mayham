@@ -33,7 +33,7 @@
         }
         if (holes && Math.abs(mx - x - 1) < 3 && my > y) s += 1.2 * kat;     // üstünü kapatma
       }
-      if (lanes >= 0) s -= Math.abs(x + 1 - W * (lanes + 0.5) / 2) * 0.12;
+      if (lanes >= 0) s -= Math.abs(x + 1 - W * (lanes + 0.5) / w.gods.length) * 0.12;
       s -= Math.abs(x - p.x) * 0.05; s += w.rnd() * 0.8;
       if (!best || s > best.s) best = { s, x, r };
     }

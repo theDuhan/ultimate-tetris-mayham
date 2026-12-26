@@ -30,8 +30,8 @@
 
   // ---------- Dünya ----------
   function yeniDunya(opt) {
-    // opt: {players:[{name, ch, bot}], gods:[i], rnd}
-    const n = opt.players.length, W = C.genislik(n), H = C.SATIR;
+    // opt: {players:[{name, ch, bot}], gods:[i], W, rnd}
+    const n = opt.players.length, W = opt.W || C.genislik(n), H = C.SATIR;
     const w = {
       auth: opt.auth !== false, rnd: opt.rnd || Math.random, W, H, n,
       gods: opt.gods, phase: "geri", geri: C.GERI_SAYIM, time: 0, tick: 0,
