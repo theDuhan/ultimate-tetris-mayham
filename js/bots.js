@@ -3,6 +3,7 @@
   "use strict";
   const C = UTM.CFG, K = UTM.TUS, TUR = UTM.TUR, HW = UTM.HW, HH = UTM.HH;
   const KARAR = 5;   // GOD botu taş yere bu kadar kare kala planını kilitler; küçültürsen bot zorlaşır
+  const CIK = Math.floor(C.ZIPLAMA);   // zıplayınca çıkılabilen basamak
   const dolu = (w, x, y) => x < 0 || x >= w.W || y >= w.H || (y >= 0 && w.grid[y * w.W + x] > 0);
   const yuzey = (w, x) => { for (let y = 0; y < w.H; y++) if (w.grid[y * w.W + x]) return y; return w.H; };
 
@@ -51,6 +52,7 @@
       if (p.rot !== b.plan.r) mk |= (b.plan.r - p.rot + 4) % 4 === 3 ? K.G_TERS : K.G_DON;
       else if (p.x < b.plan.x) mk |= K.G_SAG; else if (p.x > b.plan.x) mk |= K.G_SOL;
     }
+    if (kalan > KARAR - 2 && Math.abs(b.plan.x - p.x) > 3) mk |= b.plan.x > p.x ? K.SAG : K.SOL;   // uzaksa basılı tut, yaklaşınca bırak
     if (hizali || (p.y < 3 && w.time > 4)) mk |= K.ASAGI;
     return mk;
   }
@@ -100,6 +102,7 @@
             else if (t.kind === "arbalet" && !(t.dir & 1) && t.cx === x) s -= 3;
             else if (t.kind === "yumruk" && d < 3) s -= 1.5;
           }
+          for (const q of w.bombs) { const d = Math.hypot(q.x - x - 0.5, q.y - hs[x] + 0.5); if (d < C.BOMBA_ALAN + 1) s -= 6; }
           for (const o of w.players) if (o.alive && o !== m && Math.abs(o.x - x - 0.5) < 1.5) s -= 1.4;   // dağıl
           s -= Math.abs(x - b.tercih) * 0.14;
           if (x === b.sonx) s += 1.6;                                  // kararsızlığı önle
@@ -107,13 +110,13 @@
         };
         if (b.tercih === undefined || w.rnd() < 0.02) b.tercih = w.rnd() * w.W;
         tara(mx, 0, 0);
-        for (const d of [1, -1]) { let h = hs[mx]; for (let x = mx + d, c = 1; x >= 0 && x < w.W && c < 10; x += d, c++) { if (h - hs[x] > 3) break; h = hs[x]; tara(x, c, d); } }
+        for (const d of [1, -1]) { let h = hs[mx]; for (let x = mx + d, c = 1; x >= 0 && x < w.W && c < 10; x += d, c++) { if (h - hs[x] > CIK) break; h = hs[x]; tara(x, c, d); } }
         b.sonx = best.x;
         b.hx = best.x + 0.5;
-        // Çukur: iki yan da 3 kareden yüksekse walljump ile çık
+        // Çukur: iki yan da zıplama boyundan yüksekse walljump ile çık
         let l = mx, r = mx, h = hs[mx];
-        while (l >= 0 && h - hs[l] <= 3) { h = hs[l]; l--; } h = hs[mx];
-        while (r < w.W && h - hs[r] <= 3) { h = hs[r]; r++; }
+        while (l >= 0 && h - hs[l] <= CIK) { h = hs[l]; l--; } h = hs[mx];
+        while (r < w.W && h - hs[r] <= CIK) { h = hs[r]; r++; }
         if (r - l - 1 <= 4 && (l >= 0 || r < w.W)) { b.tirman = true; b.l = l; b.r = r; b.hl = l < 0 ? -9 : hs[l]; b.hr = r >= w.W ? -9 : hs[r]; }
         b.zip = false;
       }

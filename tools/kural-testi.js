@@ -12,13 +12,13 @@ const blok = (w, x, y, c = 1, pid = 900) => { w.grid[y * w.W + x] = c; w.pid[y *
 const sutun = (w, x, h, pid) => { for (let i = 0; i < h; i++) blok(w, x, w.H - 1 - i, 1, pid); };
 const koy = (w, m, x, y) => { Object.assign(m, { x, y, vx: 0, vy: 0, ground: false, prev: 0 }); };
 const run = (w, masks, s) => { for (let i = 0; i < Math.round(s * 60); i++) U.step(w, typeof masks === "function" ? masks(i) : masks, dt); };
-const tas = (w, type, x, y, rot = 0) => (w.pieces[0] = { god: w.gods[0], type, rot, x, y, id: 5000, soft: false });
+const tas = (w, type, x, y, rot = 0) => (w.pieces[0] = { god: w.gods[0], type, rot, x, y, id: 5000, soft: false, vx: 0, fx: 0, bek: 0 });
 const uzak = (w, i) => koy(w, w.players[i], w.W - 0.5, 20);   // diğer minyonu güvenli köşeye
 
 { // zıplama
-  for (const [h, beklenen] of [[1, 1], [2, 1], [3, 1], [4, 0]]) {
-    const w = dunya(3), m = w.players[1]; uzak(w, 2);
-    for (let x = 5; x < 8; x++) sutun(w, x, h, 900 + x); U.gridDegisti(w);
+  for (const [h, beklenen] of [[1, 1], [3, 1], [4, 1], [5, 0]]) {
+    const w = dunya(3), m = w.players[1]; koy(w, w.players[2], 0.5, 20);
+    for (let x = 5; x < 10; x++) sutun(w, x, h, 900 + x); U.gridDegisti(w);
     koy(w, m, 3.5, w.H - U.HH);
     let ust = false;
     for (let i = 0; i < 400; i++) { U.step(w, [0, K.SAG | (i % 60 < 40 && i > 20 ? K.YUKARI : 0)], dt); if (m.ground && m.y < w.H - h - 0.3 && m.x > 5) ust = true; }
@@ -70,7 +70,7 @@ const uzak = (w, i) => koy(w, w.players[i], w.W - 0.5, 20);   // diğer minyonu 
 }
 { // Space ile zıplama
   const w = dunya(3), m = w.players[1]; uzak(w, 2); koy(w, m, 4.5, 21.57); let en = 99; for (let i = 0; i < 60; i++) { U.step(w, [0, i > 5 ? K.BOSLUK : 0], dt); en = Math.min(en, m.y); }
-  t("minyon Space ile de zıplar", 21.57 - en > 3, (21.57 - en).toFixed(2));
+  t("minyon Space ile de zıplar", 21.57 - en > 4, (21.57 - en).toFixed(2));
 }
 { // satır silme
   const w = dunya(3), m = w.players[1]; uzak(w, 2); koy(w, w.players[2], 0.5, 18);
@@ -96,7 +96,7 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
   koy(w, h, 4.5, 19.6); U.step(w, [0, K.BOSLUK], dt); t("basılı tutunca en yakın bloğu seçer", h.aim && h.aim.cx === 4 && h.aim.dir === 0);
   U.step(w, [0, K.BOSLUK | K.SAG], dt); t("basılıyken D yönü sağa çevirir, hayalet yerinde kalır", h.aim.dir === 1 && Math.abs(h.x - 4.5) < 0.05);
   U.step(w, [0, 0], dt); t("bırakınca tuzak kurulur", w.traps.length === 1 && w.traps[0].dir === 1 && h.carry < 0);
-  h.carry = 1; koy(w, h, 4.5, 19.6); U.step(w, [0, K.BOSLUK], dt); t("aynı parçaya ikinci tuzak konmaz", !h.aim || h.aim.cx === 7);
+  h.carry = 1; koy(w, h, 4.5, 19.6); U.step(w, [0, K.BOSLUK], dt); t("dolu kareye değil, aynı parçanın yanındaki karesine konur", h.aim && h.aim.cx !== 4 && h.aim.cx < 6); U.step(w, [0, 0], dt); t("aynı parçada iki tuzak olur", w.traps.length === 2);
   koy(w, h, -9, 5); run(w, [0, K.SOL], 1); t("hayalet harita dışına çıkar ama ekrandan çıkamaz", h.x === -C.KENAR + 0.5);
 }
 { // arbalet, puan, revenge, diriliş
@@ -125,7 +125,7 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
   const w = dunya(4), m = w.players[2]; uzak(w, 3); uzak(w, 1); for (let i = 0; i < 6; i++) blok(w, 4, 21 - i, 1, 901 + i); U.gridDegisti(w);
   for (let i = 0; i < 6; i++) w.traps.push({ id: i, kind: "buz", cx: 4, cy: 21 - i, dir: 0, o: 1, age: 2, cd: 0, pid: 901 + i });
   koy(w, m, 5.36, 21.5); let en = 99; for (let i = 0; i < 200; i++) { U.step(w, [0, 0, K.SOL | (i % 20 < 14 ? K.YUKARI : 0)], dt); en = Math.min(en, m.y); }
-  t("buzda walljump yok", m.lastWall === 0 && 21.57 - en < 3.4, (21.57 - en).toFixed(2));
+  t("buzda walljump yok", m.lastWall === 0 && 21.57 - en < 4.4, (21.57 - en).toFixed(2));
 }
 { // mayın
   const w = dunya(4), m = w.players[2]; olur(w, 1); uzak(w, 3); for (let x = 4; x < 6; x++) blok(w, x, 21, 1, 901); U.gridDegisti(w); koy(w, m, 6.5, 21.5);
@@ -140,11 +140,25 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
   t("alan dolunca hayattaki varsa minyonlar kazanır, sıralama puana göre", w.phase === "son" && w.sonuc.kim === "minyon" && w.sonuc.sira.length === 3, w.phase + " " + JSON.stringify(w.sonuc && w.sonuc.sira));
   t("8+ kişide 2 GOD, genişlik 20", C.godSayisi(8) === 2 && C.genislik(8) === 20);
 }
-{ // son şans
+{ // hiç minyon kalmayınca 5 sn
   const kur = () => { const w = dunya(3), h = w.players[1]; olur(w, 1); koy(w, h, 4.5, 15); return [w, h, w.players[2]]; };
-  let [w, h, m] = kur(); U.kill(w, m, "ok", 1, -1); U.step(w, [0], dt); const a = w.phase === "oyun" && w.sonSans === 3; run(w, [0], 2.5); U.step(w, [0, K.BOSLUK], dt); U.step(w, [0], dt);
-  t("son minyonu oyuncu öldürürse 3 sn içinde dirilip oyunu sürdürür", a && h.alive && w.phase === "oyun" && w.sonSans === 0);
-  [w, h, m] = kur(); U.kill(w, m, "ok", 1, -1); run(w, [0], 2.9); const b = w.phase; run(w, [0], 0.3); t("süre dolunca GOD kazanır", b === "oyun" && w.phase === "son" && w.sonuc.kim === "god");
-  [w, h, m] = kur(); h.canRevive = true; U.kill(w, m, "ezilme", -1, 0); U.step(w, [0], dt); t("son minyonu GOD öldürürse süre yok, oyun biter", w.phase === "son");
+  let [w, h, m] = kur(); U.kill(w, m, "ok", 1, -1); U.step(w, [0], dt); const a = w.phase === "oyun" && w.sonSans === 5; run(w, [0], 4.5); U.step(w, [0, K.BOSLUK], dt); U.step(w, [0], dt);
+  t("hiç minyon kalmayınca hakkı olan 5 sn içinde dirilip oyunu sürdürür", a && h.alive && w.phase === "oyun" && w.sonSans === 0);
+  [w, h, m] = kur(); h.canRevive = true; U.kill(w, m, "ezilme", -1, 0); run(w, [0], 4.8); const b = w.phase; run(w, [0], 0.4); t("son minyonu GOD öldürse de süre tanınır, dolunca GOD kazanır", b === "oyun" && w.phase === "son" && w.sonuc.kim === "god");
+  [w, h, m] = kur(); U.kill(w, m, "ezilme", -1, 0); U.step(w, [0], dt); t("dirilme hakkı olan kimse yoksa beklemeden biter", w.phase === "son");
+}
+{ // GOD ivme ve fren
+  const w = dunya(9, [0, 8]); for (let i = 1; i < 8; i++) koy(w, w.players[i], 0.5 + i * 0.01, 21);
+  const p = tas(w, 2, 2, 1); U.step(w, [K.G_SAG], dt); for (let i = 0; i < 20; i++) U.step(w, [0], dt); t("tek basış tam 1 kare kaydırır", p.x === 3 && p.vx === 0);
+  const z = []; for (let i = 0; i < 60; i++) { const x = p.x; U.step(w, [K.SAG | (i ? 0 : K.G_SAG)], dt); if (p.x !== x) z.push(i); }
+  t("basılı tutunca giderek hızlanır", z[2] - z[1] > z[6] - z[5], "kareler arası adım: " + z.slice(1).map((v, i) => v - z[i]).join(","));
+  p.x = 8; p.vx = 12; p.fx = 0; let d = 0, en = 8; while (p.vx > 0 && d < 200) { U.step(w, [K.SOL | (d ? 0 : K.G_SOL)], dt); d++; en = Math.max(en, p.x); }
+  t("tam hızdan ters yöne dönmeden önce fren yapar", d / 60 > 0.25 && d / 60 < 0.4 && p.vx < 0, (d / 60).toFixed(2) + " sn, " + (en - 8) + " kare kaydı");
+}
+{ // bombacı
+  const w = dunya(5), m = w.players[2]; olur(w, 1); uzak(w, 3); uzak(w, 4); blok(w, 0, 21, 1, 901); U.gridDegisti(w); koy(w, m, 3.2, 21.5);
+  w.traps.push({ id: 1, kind: "bomba", cx: 0, cy: 21, dir: 1, o: 1, age: 0.99, cd: 0.1, pid: 901 }); run(w, [0], 0.3); const at = w.bombs.length === 1; run(w, [0], 1.5); const y = m.alive; run(w, [0], 0.8);
+  t("bombacı bomba atar, fitil bitince çevresini patlatır", at && y && !m.alive && !w.bombs.length); t("uzaktaki ölmez, kill tuzak sahibine yazılır", w.players[3].alive && w.players[1].kills === 1 && w.players[1].canRevive);
+  let n = 0, son = 0; for (let i = 0; i < 60 * 12; i++) { U.step(w, [0], dt); for (const e of w.ev) if (e.i > son) { son = e.i; if (e.k === "at") n++; } } t("bombaları sürekli atar (12 sn'de 3)", n >= 3 && n <= 4, n);
 }
 console.log("\n" + ok + " tamam, " + bad + " hata"); process.exit(bad ? 1 : 0);

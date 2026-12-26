@@ -82,6 +82,10 @@
       c.fillStyle = mix("#a8522d", "#ffd63d", h); c.beginPath(); c.moveTo(.02, -.08); c.bezierCurveTo(.16, .04, .16, .28, 0, .28); c.bezierCurveTo(-.16, .28, -.14, .08, .02, -.08); c.fill();
     } else if (kind === "buz") {
       c.strokeStyle = "#2f86b8"; c.lineWidth = .13; const kol = () => { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; c.beginPath(); c.moveTo(Math.cos(a) * .34, Math.sin(a) * .34); c.lineTo(-Math.cos(a) * .34, -Math.sin(a) * .34); c.stroke(); } }; kol(); c.strokeStyle = "#f2fdff"; c.lineWidth = .065; kol();
+    } else if (kind === "bomba") {
+      c.fillStyle = INK; c.beginPath(); c.arc(0, -.24, .19, 0, TAU); c.fill(); c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.arc(-.07, -.31, .05, 0, TAU); c.fill();
+      c.fillStyle = "#4f8f5b"; c.beginPath(); c.moveTo(-.27, -.2); c.lineTo(.27, -.2); c.lineTo(.21, .24); c.lineTo(-.21, .24); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = "#ffc93c"; rr(c, -.31, -.24, .62, .13, .05); c.fill(); c.stroke(); c.fillStyle = "#8a5a33"; rr(c, -.3, .2, .6, .16, .05); c.fill(); c.stroke();
     } else {
       c.fillStyle = "#e9e2d0"; c.beginPath(); c.arc(0, .02, .33, 0, TAU); c.fill(); c.stroke();
       c.fillStyle = "#f0302b"; c.beginPath(); c.arc(0, -.36, .08, 0, TAU); c.fill(); c.stroke();
@@ -103,11 +107,11 @@
   }
 
   // ---------- Sahne ----------
-  const R = UTM.Cizim = { w: null, me: -1, ist: false, parca: [], yazi: [], yum: {}, salla: 0, d: {}, tas: {}, bak: [], alan: { x: 0, y: 0, w: 1, h: 1 } };
+  const R = UTM.Cizim = { w: null, me: -1, ist: false, parca: [], yazi: [], yum: {}, pat: [], bom: {}, salla: 0, d: {}, tas: {}, bak: [], alan: { x: 0, y: 0, w: 1, h: 1 } };
   let cv, ctx, dpr = 1, arka = null, arkaKey = "", sprite = {}, spriteS = 0;
   const UST = 3.1, ALT = .7;
   R.kur = canvas => { cv = canvas; ctx = cv.getContext("2d"); };
-  R.sifirla = () => { R.parca = []; R.yazi = []; R.yum = {}; R.d = {}; R.tas = {}; R.bak = []; R.salla = 0; };
+  R.sifirla = () => { R.parca = []; R.yazi = []; R.yum = {}; R.pat = []; R.bom = {}; R.d = {}; R.tas = {}; R.bak = []; R.salla = 0; };
   R.boyut = () => { dpr = Math.min(2, devicePixelRatio || 1); const b = cv.getBoundingClientRect(), W = Math.max(1, Math.round(b.width * dpr)), H = Math.max(1, Math.round(b.height * dpr)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; arkaKey = ""; } };
 
   function arkaplan(w, s, ox, oy) {
@@ -167,7 +171,7 @@
       case "satir": for (const j of e.r) for (let x = 0; x < w.W; x++) sac(x + .5, j + .5, 2, x % 2 ? "#fff3c4" : "#ffc93c", 6, .12, .7); R.salla = Math.max(R.salla, .22); yaz(w.W / 2, e.r[0], e.r.length > 1 ? e.r.length + " SATIR!" : "SATIR!", "#ffc93c", .9); break;
       case "olum": sac(e.x, e.y, 22, renk, 8, .15, .8); sac(e.x, e.y, 8, "#fff", 5, .09, .5); R.salla = Math.max(R.salla, .35);
         if (e.g >= 0) { const b = R.bak[w.gods.indexOf(e.g)]; if (b) b.gul = 1; }
-        yaz(e.x, e.y - .7, { ezilme: "EZİLDİ!", bogulma: "BOĞULDU!", intihar: "PATLADI!", ok: "VURULDU!", sicak: "YANDI!" }[e.c] || "ÖLDÜ!", renk, .6); break;
+        yaz(e.x, e.y - .7, { ezilme: "EZİLDİ!", bogulma: "BOĞULDU!", intihar: "PATLADI!", ok: "VURULDU!", sicak: "YANDI!", bomba: "HAVAYA UÇTU!" }[e.c] || "ÖLDÜ!", renk, .6); break;
       case "puan": yaz(m.x, m.y - .8, "+" + e.n, renk, .8); break;
       case "revenge": yaz(m.x, m.y - 1.7, "REVENGE!", "#ff4a3d", 1); break;
       case "asist": yaz(m.x, m.y - .8, "asist +" + e.n, renk, .6); break;
@@ -177,6 +181,8 @@
       case "duvar": if (m) for (let i = 0; i < 6; i++) P(m.x + e.s * .35, m.y + (Math.random() - .3) * .6, -e.s * Math.random() * 3, Math.random() * 2 - 1, .35, .1, "#fff3c4"); break;
       case "kon": if (m) { const d = R.d[m.id]; if (d) d.ez = 1; for (const s of [-1, 1]) P(m.x + s * .2, m.y + HH, s * 2.5, -.5, .3, .09, "#d9b06a"); } break;
       case "yumruk": R.yum[e.t] = .4; R.salla = Math.max(R.salla, .18); break;
+      case "at": sac(e.x + .5, e.y + .5, 5, "#c9c4b8", 2.5, .1, .4); break;
+      case "patla": sac(e.x, e.y, 26, "#ffb52e", 11, .17, .6); sac(e.x, e.y, 14, "#5a5148", 5, .2, .9); R.pat.push({ x: e.x, y: e.y, t: 0 }); R.salla = Math.max(R.salla, .4); break;
       case "carp": sac(e.x, e.y, 7, "#f2ead6", 4, .07, .35); break;
       case "koy": sac(e.x + .5, e.y + .5, 8, renk, 4, .09, .4); break;
       case "sondu": sac(e.x + .5, e.y + .2, 8, "#8d8a83", 2, .13, .8); break;
@@ -220,6 +226,16 @@
     for (const id in R.tas) if (!w.pieces.some(p => p && p.id == id)) delete R.tas[id];
     // oklar
     for (const a of w.arrows) { const x = a.x + UTM.DX[a.dir] * C.OK_HIZ * alpha / 60, y = a.y + UTM.DY[a.dir] * C.OK_HIZ * alpha / 60; c.save(); c.translate(x, y); c.rotate(a.dir * Math.PI / 2); c.lineCap = "round"; c.strokeStyle = INK; c.lineWidth = .13; c.beginPath(); c.moveTo(0, -.1); c.lineTo(0, .5); c.stroke(); c.strokeStyle = KAR[w.players[a.o].ch % 12].r; c.lineWidth = .07; c.stroke(); c.fillStyle = "#eef4f5"; c.lineWidth = .04; c.strokeStyle = INK; c.beginPath(); c.moveTo(0, -.28); c.lineTo(.12, 0); c.lineTo(-.12, 0); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+    // bombalar
+    for (const b of w.bombs) {
+      const d = R.bom[b.id] = R.bom[b.id] || { x: b.x, y: b.y, a: 0 }, k = R.ist ? 1 - Math.exp(-dt * 22) : 1; d.a += (b.x - d.x) * 4; d.x += (b.x - d.x) * k; d.y += (b.y - d.y) * k;
+      const son = b.f < 1, yan = Math.sin(t * (son ? 32 : 12)) > 0, renk = KAR[w.players[b.o].ch % 12].r;
+      c.save(); c.translate(d.x, d.y); c.globalAlpha = son ? .32 : .14; c.fillStyle = "#ff5a36"; c.beginPath(); c.arc(0, 0, C.BOMBA_ALAN * (son ? 1 : .96 + Math.sin(t * 5) * .04), 0, TAU); c.fill(); c.globalAlpha = son ? .9 : .45; c.strokeStyle = "#d8361a"; c.lineWidth = .07; c.setLineDash([.22, .18]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+      c.fillStyle = son && yan ? "#ff5a36" : INK; c.strokeStyle = renk; c.lineWidth = .08; c.beginPath(); c.arc(0, 0, .27, 0, TAU); c.fill(); c.stroke(); c.fillStyle = "rgba(255,255,255,.6)"; c.beginPath(); c.arc(-.09, -.1, .06, 0, TAU); c.fill();
+      c.strokeStyle = "#8a5a33"; c.beginPath(); c.moveTo(.12, -.22); c.quadraticCurveTo(.2, -.42, .32, -.38); c.stroke(); c.fillStyle = yan ? "#ffe14a" : "#ff7a2a"; c.beginPath(); c.arc(.33, -.39, .09, 0, TAU); c.fill(); c.restore();
+    }
+    for (const id in R.bom) if (!w.bombs.some(b => b.id == id)) delete R.bom[id];
+    R.pat = R.pat.filter(p => (p.t += dt) < .35); for (const p of R.pat) { const q = p.t / .35; c.globalAlpha = 1 - q; c.fillStyle = q < .3 ? "#fff6d0" : "#ff8a2e"; c.beginPath(); c.arc(p.x, p.y, C.BOMBA_ALAN * (.5 + q * .55), 0, TAU); c.fill(); } c.globalAlpha = 1;
     // GOD yüzleri
     w.gods.forEach((_, g) => godYuz(c, w, g, t, dt));
     // eşyalar
@@ -236,7 +252,7 @@
     c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
     R.yazi = R.yazi.filter(y => (y.t += dt) < 1.3); for (const y of R.yazi) { const k = Math.min(1, y.t * 8), b = Math.max(y.b, 13 * dpr / s); c.globalAlpha = Math.min(1, (1.3 - y.t) * 3); c.font = `${b * k}px Bungee, Impact, sans-serif`; c.strokeStyle = INK; c.lineWidth = b * .24; const yy = Math.max(1, y.y - y.t * 1.1), xx = Math.max(1.5 - C.KENAR + 1, Math.min(w.W + C.KENAR - 2.5, y.x)); c.strokeText(y.s, xx, yy); c.fillStyle = y.col; c.fillText(y.s, xx, yy); } c.globalAlpha = 1;
     if (w.phase === "oyun" && w.sonSans > 0) {
-      const ad = w.sonKatil === R.me ? "SPACE İLE DİRİL!" : w.players[w.sonKatil].name.toLocaleUpperCase("tr") + " DİRİLEBİLİR";
+      const hak = w.players.filter(m => m.canRevive), ad = hak.some(m => m.id === R.me) ? "SPACE İLE DİRİL!" : hak.length === 1 ? hak[0].name.toLocaleUpperCase("tr") + " DİRİLEBİLİR" : hak.length + " HAYALET DİRİLEBİLİR";
       [["SON ŞANS " + Math.ceil(w.sonSans), 1.5, "#ff5a36", 3.4], [ad, .95, "#fbeecb", 4.8]].forEach(([m, b0, col, yy]) => { c.font = `${b0}px Bungee, Impact, sans-serif`; const b = Math.min(b0, b0 * (w.W - 1) / c.measureText(m).width); c.font = `${b}px Bungee, Impact, sans-serif`; c.strokeStyle = INK; c.lineWidth = b * .26; c.strokeText(m, w.W / 2, yy); c.fillStyle = col; c.fillText(m, w.W / 2, yy); });
     }
     if (w.phase === "geri") { const n = Math.ceil(w.geri), f = w.geri % 1; c.font = `${3.6 + f * 1.4}px Bungee, Impact, sans-serif`; c.strokeStyle = INK; c.lineWidth = .7; c.strokeText(n, w.W / 2, w.H * .42); c.fillStyle = "#ffc93c"; c.fillText(n, w.W / 2, w.H * .42);

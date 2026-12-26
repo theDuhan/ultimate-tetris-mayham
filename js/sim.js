@@ -38,8 +38,8 @@
       grid: new Uint8Array(W * H), pid: new Int32Array(W * H), off: new Float32Array(H), gv: 1, falling: false,
       sky: new Uint8Array(W * H).fill(1), oda: new Uint16Array(W * H), pidc: 0,
       pieces: opt.gods.map(() => null), next: opt.gods.map(() => 0), bag: opt.gods.map(() => []), wait: opt.gods.map(() => 0.3),
-      traps: [], items: [], arrows: [], zones: [], idc: 1, itemT: 3, clear: null, lastGod: opt.gods[0],
-      ev: [], evi: 0, sonuc: null, sonSans: 0, sonKatil: -1
+      traps: [], items: [], arrows: [], bombs: [], zones: [], idc: 1, itemT: 3, clear: null, lastGod: opt.gods[0],
+      ev: [], evi: 0, sonuc: null, sonSans: 0
     };
     const minyon = opt.players.map((_, i) => i).filter(i => !opt.gods.includes(i));
     w.players = opt.players.map((p, i) => {
@@ -176,6 +176,18 @@
   function sikisan(w, p) { // dönme ya da doğma sonrası taşın içinde kalan minyonlar
     for (const m of canli(w)) if (hitsPiece(p, m))
       if (!escape(w, p, m, [[1, 0, 1.6], [-1, 0, 1.6], [0, 1, 1.6], [0, -1, 1.6]])) kill(w, m, "ezilme", -1, p.god);
+  }
+  // Yatay hareket: ilk basış 1 kare kaydırır, basılı tutunca hızlanır, bırakınca ya da ters yöne basınca önce yavaşlar.
+  function godYatay(w, p, mk, dt) {
+    const tut = (mk & T.SAG ? 1 : 0) - (mk & T.SOL ? 1 : 0), bas = (mk & T.G_SAG ? 1 : 0) - (mk & T.G_SOL ? 1 : 0);
+    const adim = d => { p.fx = 0; p.bek = 0; p.vx = godShift(w, p, d) ? d * Math.max(Math.abs(p.vx), C.YAN_ILK) : 0; };
+    if (bas) { if (p.vx * bas >= 0) adim(bas); else p.bek = bas; }       // ters yön: sırada bekler, önce fren
+    if (tut && p.vx * tut >= 0) p.vx = tut * Math.min(C.YAN_TAVAN, Math.abs(p.vx) + C.YAN_IVME * dt);
+    else p.vx = Math.sign(p.vx) * Math.max(0, Math.abs(p.vx) - C.YAN_FREN * dt);
+    if (p.bek && !p.vx) adim(p.bek);
+    p.fx += p.vx * dt;
+    if (Math.abs(p.fx) >= 1) { const d = Math.sign(p.fx); if (godShift(w, p, d)) p.fx -= d; else p.vx = p.fx = 0; }
+    if (!p.vx) p.fx = 0;
   }
   const godHiz = w => 1 / (C.TAS_SANIYE * Math.pow(C.HIZLANMA_ORAN, Math.floor(w.time / C.HIZLANMA_ARALIK)) *
     Math.pow(10 / (w.W / w.gods.length), C.GENISLIK_DENGE));
@@ -377,7 +389,6 @@
     m.alive = false; m.canRevive = false; m.assists = 0; m.carry = -1; m.aim = null; m.eff = {};
     m.vx = m.vy = 0; m.stun = m.launch = m.sui = 0; m.noctl = false; m.killedBy = -1; m.air = C.BOGULMA;
     ev(w, "olum", { p: m.id, c: neden, o: owner, g: god, x: +m.x.toFixed(2), y: +m.y.toFixed(2) });
-    w.sonKatil = owner >= 0 && owner !== m.id ? owner : -1;
     if (god >= 0) w.players[god].kills++;
     if (owner >= 0 && owner !== m.id) {
       const k = w.players[owner]; let puan = C.PUAN_KILL;
@@ -404,8 +415,8 @@
         const i = cy * w.W + cx; if (!w.grid[i]) continue;
         const d = Math.hypot(cx + 0.5 - m.x, cy + 0.5 - m.y); if (d >= bd) continue;
         if (w.clear && w.clear.rows.includes(cy)) continue;
-        if (tur === "mayin" ? !acik(w, cx, cy, 0) : ![0, 1, 2, 3].some(k => acik(w, cx, cy, k))) continue;
-        if (w.traps.some(t => t.pid === w.pid[i])) continue;       // parça başına 1 tuzak
+        if (trapAt(w, cx, cy)) continue;                           // her karede en çok 1 tuzak
+        if (tur === "mayin" && !acik(w, cx, cy, 0)) continue;      // mayının üstü boş olmalı
         best = { cx, cy, dir: 0 }; bd = d;
       }
     if (best && tur !== "mayin") {
@@ -436,7 +447,7 @@
       }
       if (m.aim) {
         const i = m.aim.cy * w.W + m.aim.cx;
-        if (!w.grid[i] || w.traps.some(t => t.pid === w.pid[i]) || (w.clear && w.clear.rows.includes(m.aim.cy))) m.aim = null;
+        if (!w.grid[i] || trapAt(w, m.aim.cx, m.aim.cy) || (w.clear && w.clear.rows.includes(m.aim.cy))) m.aim = null;
         else {
           if (UTM.TUZAK[TUR[m.carry]].yonlu) m.aim.dir = mask & T.YUKARI ? 0 : mask & T.SAG ? 1 : mask & T.ASAGI ? 2 : mask & T.SOL ? 3 : m.aim.dir;
           if (!(mask & T.BOSLUK)) {
@@ -483,6 +494,13 @@
         if (!acik(w, t.cx, t.cy, t.dir)) continue;
         w.arrows.push({ id: w.idc++, x: x + 0.5 + DX[t.dir] * 0.6, y: y + 0.5 + DY[t.dir] * 0.6, dir: t.dir, o: t.o });
         ev(w, "ok", { x, y });
+      } else if (t.kind === "bomba") {
+        if ((t.cd -= dt) > 0) continue;
+        t.cd = C.BOMBA_ARALIK;
+        if (!acik(w, t.cx, t.cy, t.dir)) continue;
+        const d = t.dir, v = C.BOMBA_HIZ; t.yan = -(t.yan || 1);      // yukarı bakan bir sağa bir sola atar
+        w.bombs.push({ id: w.idc++, x: x + 0.5 + DX[d] * 0.8, y: y + 0.5 + DY[d] * 0.8, vx: d & 1 ? DX[d] * v : t.yan * v * 0.5, vy: d === 2 ? 0 : d === 0 ? -v * 1.7 : -v * 0.6, f: C.BOMBA_FITIL, o: t.o });
+        ev(w, "at", { x, y });
       } else if (t.kind === "yumruk") {
         if (t.cd > 0) { t.cd -= dt; continue; }
         if (!acik(w, t.cx, t.cy, t.dir)) continue;
@@ -513,6 +531,27 @@
     });
   }
 
+  const BR = 0.24; // bombanın yarıçapı
+  function bombStep(w, dt0) {
+    const dolu = (x, y) => x < BR || x > w.W - BR || y > w.H - BR || eachSolid(w, x - BR, y - BR, x + BR, y + BR, yes);
+    w.bombs = w.bombs.filter(b => {
+      const dt = inZone(w, b.x, b.y) ? dt0 * C.MAYIN_HIZ : dt0;
+      b.f -= dt;
+      if (b.f <= 0 || dolu(b.x, b.y)) { patlat(w, b); return false; }   // fitil bitti ya da taşın altında kaldı
+      b.vy = Math.min(12, b.vy + C.BOMBA_YERCEKIMI * dt);
+      if (dolu(b.x + b.vx * dt, b.y)) b.vx *= -0.5; else b.x += b.vx * dt;
+      if (dolu(b.x, b.y + b.vy * dt)) { b.vy = b.vy > 1.5 ? -b.vy * 0.4 : 0; b.vx *= 0.82; } else b.y += b.vy * dt;
+      return true;
+    });
+  }
+  function patlat(w, b) {
+    ev(w, "patla", { x: +b.x.toFixed(2), y: +b.y.toFixed(2) });
+    for (const m of canli(w)) {
+      const dx = Math.max(0, Math.abs(m.x - b.x) - HW), dy = Math.max(0, Math.abs(m.y - b.y) - HH);
+      if (dx * dx + dy * dy < C.BOMBA_ALAN * C.BOMBA_ALAN) kill(w, m, "bomba", b.o, -1);
+    }
+  }
+
   // ---------- Ana adım (yalnızca odayı kuran) ----------
   function step(w, masks, dt) {
     w.tick++;
@@ -527,22 +566,19 @@
     w.time += dt;
     // GOD'lar
     for (let g = 0; g < w.gods.length; g++) {
-      const god = w.gods[g], mk = masks[god] | 0;
+      const god = w.gods[g], mks = Array.isArray(masks[god]) ? masks[god] : [masks[god] | 0];   // ağdan 0, 1 ya da 2+ girdi gelebilir
       let p = w.pieces[g];
       if (!p) {
         if ((w.wait[g] -= dt) > 0 || w.clear || w.falling) continue;
         const type = w.next[g], n = SEKIL[type][0];
-        p = { god, type, rot: 0, x: Math.round(w.W * (g + 0.5) / w.gods.length - n / 2), y: 0, id: w.idc++, soft: false };
+        p = { god, type, rot: 0, x: Math.round(w.W * (g + 0.5) / w.gods.length - n / 2), y: 0, id: w.idc++, soft: false, vx: 0, fx: 0, bek: 0 };
         if (!fits(w, p, p.x, 0, 0, true)) { ev(w, "doldu", {}); bitir(w, "minyon"); return; }
         if (!fits(w, p, p.x, 0, 0)) continue;                 // doğma yerinde diğer GOD'un taşı var
         w.pieces[g] = p; w.next[g] = cek(w, g); sikisan(w, p);
         continue;
       }
-      if (mk & T.G_SOL) godShift(w, p, -1);
-      if (mk & T.G_SAG) godShift(w, p, 1);
-      if (mk & T.G_DON) godRotate(w, p, 1);
-      if (mk & T.G_TERS) godRotate(w, p, -1);
-      if (pieceFall(w, p, dt, !!(mk & T.ASAGI))) lock(w, g);
+      for (const mk of mks) { godYatay(w, p, mk, dt); if (mk & T.G_DON) godRotate(w, p, 1); if (mk & T.G_TERS) godRotate(w, p, -1); }
+      if (pieceFall(w, p, dt, mks.length ? !!(mks[mks.length - 1] & T.ASAGI) : p.soft)) lock(w, g);
     }
     if (w.clear && (w.clear.t -= dt) <= 0) removeRows(w);
     rowsFall(w, dt);
@@ -550,12 +586,12 @@
       if (m.alive) { minionStep(w, m, masks[m.id] | 0, dt); if (m.alive) { nefes(w, m, dt); if (m.alive) m.score += C.PUAN_SANIYE * dt; } }
       else ghostStep(w, m, masks[m.id] | 0, dt);
     }
-    trapsStep(w, dt);
+    trapsStep(w, dt); bombStep(w, dt);
     if ((w.itemT -= dt) <= 0) { w.itemT = C.tuzakAralik(w.n); esyaDogur(w); }
-    // Bitiş: yaşayan minyon kalmadı. Son minyonu bir oyuncu öldürdüyse dirilmek için kısa bir süre tanınır.
+    // Bitiş: yaşayan minyon kalmadı. Dirilme hakkı olan hayalet varsa kısa bir süre tanınır.
     if (w.players.some(m => m.alive)) w.sonSans = 0;
     else if (w.sonSans > 0) { if ((w.sonSans -= dt) <= 0) bitir(w, "god"); }
-    else if (C.SON_SANS > 0 && w.sonKatil >= 0 && w.players.some(m => m.canRevive)) { w.sonSans = C.SON_SANS; ev(w, "sonsans", { p: w.sonKatil }); }
+    else if (C.SON_SANS > 0 && w.players.some(m => m.canRevive)) { w.sonSans = C.SON_SANS; ev(w, "sonsans", {}); }
     else bitir(w, "god");
   }
   function bitir(w, kim) {
@@ -573,8 +609,7 @@
         const p = w.pieces[g]; if (!p) continue;
         const mine = w.gods[g] === me;
         if (mine) {
-          if (mask & T.G_SOL) godShift(w, p, -1);
-          if (mask & T.G_SAG) godShift(w, p, 1);
+          godYatay(w, p, mask, dt);
           if (mask & T.G_DON) godRotate(w, p, 1);
           if (mask & T.G_TERS) godRotate(w, p, -1);
         }
@@ -594,10 +629,11 @@
       k: w.tick, h: w.phase === "geri" ? 0 : w.phase === "oyun" ? 1 : 2, z: w.phase === "geri" ? r2(w.geri) : r2(w.time),
       p: w.players.map(m => m.god ? 0 : [(m.alive ? 1 : 0) | (m.ground ? 2 : 0) | (m.canRevive ? 4 : 0) | (m.face > 0 ? 8 : 0) | (m.stun > 0 ? 16 : 0) | (m.sui > 0 ? 32 : 0) | (m.launch > 0 || m.noctl ? 64 : 0) | (m.wall ? 128 : 0),
         r2(m.x), r2(m.y), Math.round(m.vx * 10), Math.round(m.vy * 10), m.carry, Math.round(m.air * 10)].concat(m.aim ? [m.aim.cx, m.aim.cy, m.aim.dir] : [])),
-      t: w.pieces.map(p => p ? [p.id, p.type, p.rot, p.x, r3(p.y), p.soft ? 1 : 0] : 0),
+      t: w.pieces.map(p => p ? [p.id, p.type, p.rot, p.x, r3(p.y), p.soft ? 1 : 0, r3(p.vx), r3(p.fx), p.bek] : 0),
       o: w.arrows.map(a => [a.id, r2(a.x), r2(a.y), a.dir, a.o])
     };
-    if (w.sonSans > 0) s.l = [r2(w.sonSans), w.sonKatil];
+    if (w.bombs.length) s.u = w.bombs.map(b => [b.id, r2(b.x), r2(b.y), r2(b.f), b.o]);
+    if (w.sonSans > 0) s.l = r2(w.sonSans);
     if (w.clear) s.c = [w.clear.rows, r2(w.clear.t)];
     if (w.falling) s.f = Array.from(w.off, r2);
     if (yavas) {
@@ -618,7 +654,8 @@
   function unpack(w, s, me, mine) {
     w.tick = s.k; w.phase = ["geri", "oyun", "son"][s.h]; if (s.h) w.time = s.z / 100; else w.geri = s.z / 100;
     if (s.g) { for (let i = 0; i < w.grid.length; i++) w.grid[i] = +s.g[i]; grid(w); }
-    w.sonSans = s.l ? s.l[0] / 100 : 0; if (s.l) w.sonKatil = s.l[1];
+    w.sonSans = s.l ? s.l / 100 : 0;
+    w.bombs = (s.u || []).map(a => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, f: a[3] / 100, o: a[4] }));
     w.clear = s.c ? { rows: s.c[0], t: s.c[1] / 100 } : null;
     w.falling = !!s.f; for (let j = 0; j < w.H; j++) w.off[j] = s.f ? s.f[j] / 100 : 0;
     s.p.forEach((a, i) => {
@@ -633,7 +670,7 @@
       const m = w.players[me], a = mine;
       Object.assign(m, { x: a[0] / 1000, y: a[1] / 1000, vx: a[2] / 1000, vy: a[3] / 1000, lastWall: a[4], coyote: a[5] / 1000, jbuf: a[6] / 1000, lock: a[7] / 1000, stun: a[8] / 1000, launch: a[9] / 1000, noctl: !!a[10], jumping: !!a[11], prev: a[12], sui: a[13] / 1000, ice: !!a[14], tgt: a[15] ? { cx: a[15][0], cy: a[15][1], dir: a[15][2] } : null });
     }
-    w.pieces = s.t.map((a, g) => a ? { id: a[0], type: a[1], rot: a[2], x: a[3], y: a[4] / 1000, soft: !!a[5], god: w.gods[g] } : null);
+    w.pieces = s.t.map((a, g) => a ? { id: a[0], type: a[1], rot: a[2], x: a[3], y: a[4] / 1000, soft: !!a[5], vx: a[6] / 1000, fx: a[7] / 1000, bek: a[8], god: w.gods[g] } : null);
     w.arrows = s.o.map(a => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, dir: a[3], o: a[4] }));
     if (s.y) {
       s.y.s.forEach((a, i) => { const m = w.players[i]; m.score = a[0]; m.kills = a[1]; m.assists = a[2]; m.killedBy = a[3]; m.lines = a[4]; m.assistTop = a[5]; m.bot = !!a[6]; });

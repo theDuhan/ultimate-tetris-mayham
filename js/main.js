@@ -1,7 +1,7 @@
 /* Akış: menü, lobi, oyun döngüsü, klavye, ağ mesajları ve oyun içi göstergeler. */
 {
   "use strict";
-  const C = UTM.CFG, K = UTM.TUS, R = UTM.Cizim, Ses = UTM.Ses, $ = i => document.getElementById(i), DT = 1 / 60, SURUM = 2;
+  const C = UTM.CFG, K = UTM.TUS, R = UTM.Cizim, Ses = UTM.Ses, $ = i => document.getElementById(i), DT = 1 / 60, SURUM = 3;
   const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const temizAd = s => String(s || "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 12);
   const BOTAD = ["Lokum", "Simit", "Poğaça", "Ayran", "Mantı", "Pide", "Kumpir", "Boza", "Turşu", "Helva", "Çiğdem", "Leblebi"];
@@ -112,7 +112,10 @@
       }
     });
   }
-  function uzakTus(g) { // ağdan gelen girdiyi adım adım uygula; birikirse yetiş
+  function uzakTus(g, god) { // ağdan gelen girdiyi adım adım uygula; birikirse yetiş
+    if (god) { // GOD'un yatay hareketi ivmeli: her girdi tam bir kez işlensin ki iki tarafta aynı sonuç çıksın
+      const ms = []; for (let n = g.q.length > 6 ? 3 : g.q.length > 2 ? 2 : 1; n > 0 && g.q.length; n--) { [g.son, g.mask] = g.q.shift(); ms.push(g.mask); } return ms;
+    }
     if (!g.q.length) return g.mask & ~UTM.ANLIK;
     let [q, m] = g.q.shift();
     if (g.q.length > 5) { const [q2, m2] = g.q.shift(); m = m2 | (m & UTM.ANLIK) | (m & ~g.mask & (K.YUKARI | K.BOSLUK)); q = q2; }
@@ -179,12 +182,12 @@
 
   // ---------- Klavye ----------
   const TUSLAR = { KeyW: 1, ArrowUp: 1, KeyA: 2, ArrowLeft: 2, KeyS: 4, ArrowDown: 4, KeyD: 8, ArrowRight: 8, Space: 16 };
-  const basili = new Set(); let yeni = 0, anlik = 0, das = 0, dasYon = 0;
-  function tusTemizle() { basili.clear(); yeni = anlik = 0; dasYon = 0; }
+  const basili = new Set(); let yeni = 0, anlik = 0, sonYon = 0;
+  function tusTemizle() { basili.clear(); yeni = anlik = 0; sonYon = 0; }
   function bas(code) {
     if (basili.has(code)) return; basili.add(code); yeni |= TUSLAR[code] || 0;
     if (code === "KeyZ" || code === "KeyQ") anlik |= K.G_TERS; const b = TUSLAR[code];
-    if (b === 1) anlik |= K.G_DON; if (b === 2 || b === 8) { anlik |= b === 2 ? K.G_SOL : K.G_SAG; dasYon = b === 2 ? -1 : 1; das = .17; }
+    if (b === 1) anlik |= K.G_DON; if (b === 2 || b === 8) { anlik |= b === 2 ? K.G_SOL : K.G_SAG; sonYon = b; }
   }
   const birak = code => { basili.delete(code); };
   addEventListener("keydown", e => {
@@ -200,8 +203,7 @@
     if (!god) { anlik = 0; return m; }
     let a = anlik; anlik = 0;
     const L = basili.has("ArrowLeft") || basili.has("KeyA"), Rr = basili.has("ArrowRight") || basili.has("KeyD");
-    if (dasYon && ((dasYon < 0 && L) || (dasYon > 0 && Rr))) { das -= DT; if (das <= 0) { das = .05; a |= dasYon < 0 ? K.G_SOL : K.G_SAG; } } else if (L !== Rr) { dasYon = L ? -1 : 1; das = .17; } else dasYon = 0;
-    return (m & K.ASAGI) | a;
+    return (m & K.ASAGI) | a | (L && Rr ? sonYon : L ? K.SOL : Rr ? K.SAG : 0);   // hızlanma ve fren sim.js içinde
   }
 
   // ---------- Döngü ----------
@@ -210,7 +212,7 @@
     for (const m of w.players) { m.px = m.x; m.py = m.y; } for (const p of w.pieces) if (p) p.py = p.y;
     const ben = w.players[mac.me], mask = ben && !vitrin ? tusOku(ben.god) : 0;
     if (!mac.ag) {
-      const masks = w.players.map((m, i) => i === mac.me ? mask : m.bot ? UTM.botTus(w, m, mac.bots[i], DT) : uzakTus(mac.giris[i]));
+      const masks = w.players.map((m, i) => i === mac.me ? mask : m.bot ? UTM.botTus(w, m, mac.bots[i], DT) : uzakTus(mac.giris[i], m.god));
       UTM.step(w, masks, DT);
       for (const e of w.ev) if (e.i > mac.sonEv) { mac.sonEv = e.i; olay(e); }
       if (S.rol === "ev" && !vitrin) yayinKare();

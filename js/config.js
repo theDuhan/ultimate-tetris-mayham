@@ -18,6 +18,9 @@ UTM.CFG = {
   HIZLANMA_ORAN: 0.9,                     // her seferinde süre bu sayıyla çarpılır
   ASAGI_KAT: 3,                           // aşağı tuşu kaç kat hızlandırır
   ASAGI_TAVAN: 14,                        // aşağı tuşuyla en yüksek hız (kare/sn)
+  YAN_ILK: 4,                             // sağa/sola basınca taş 1 kare kayar ve bu hızla başlar (kare/sn)
+  YAN_IVME: 22, YAN_TAVAN: 12,            // basılı tutunca hızlanma ve en yüksek yatay hız
+  YAN_FREN: 40,                           // bırakınca ya da ters yöne basınca yavaşlama; küçülürse taş daha çok kayar
   GENISLIK_DENGE: 0.35,                   // geniş haritada taş biraz daha hızlı iner (0 = kapalı)
   YENI_TAS_BEKLEME: 0.25,
   SATIR_SILME: 0.35,                      // satır parlama süresi
@@ -26,7 +29,7 @@ UTM.CFG = {
   // ---- Minyon ----
   GEN: 0.7, BOY: 0.86,
   KOSMA: 7, YER_IVME: 90, HAVA_IVME: 42, YERCEKIMI: 40, DUSME_TAVAN: 18,
-  ZIPLAMA: 3.25,                          // çıkılan yükseklik: 3 kareyi aşar, 4'ü aşamaz
+  ZIPLAMA: 4.25,                          // çıkılan yükseklik: 4 kareyi aşar, 5'i aşamaz
   DUVAR_ZIPLAMA: 2.0,                     // walljump yüksekliği
   DUVAR_ITME: 7.5, DUVAR_KILIT: 0.24,     // walljump sonrası yatay hız ve kontrol kilidi
   DUVAR_KAYMA: 4.5,
@@ -39,7 +42,7 @@ UTM.CFG = {
   ALMA_MENZIL: 1.4, KOYMA_MENZIL: 2.7,
   DIRILME_ASIST: 3,                       // kaç asist 1 diriliş eder
   DIRILME_STUN: 0.4,
-  SON_SANS: 3,                            // son minyonu bir oyuncu öldürürse dirilmek için tanınan süre (0 = kapalı)
+  SON_SANS: 5,                            // hiç minyon kalmayınca, hakkı olan hayaletlere dirilmek için tanınan süre (0 = kapalı)
 
   // ---- Tuzaklar ----
   baslangicTuzak: n => Math.floor(n / 6), // 6 kişide 1, 12 kişide 2
@@ -49,8 +52,11 @@ UTM.CFG = {
   YUMRUK_MENZIL: 1.4, YUMRUK_ARALIK: 2.5, YUMRUK_YATAY: 17, YUMRUK_DIKEY: 22, YUMRUK_STUN: 0.2,
   SICAK_UYARI: 1, SICAK_SURE: 4,
   MAYIN_YARICAP: 3.5, MAYIN_SURE: 5, MAYIN_HIZ: 0.4,
+  BOMBA_ARALIK: 4, BOMBA_FITIL: 2.2,      // kaç saniyede bir bomba atar, bomba kaç saniyede patlar
+  BOMBA_ALAN: 1.7,                        // patlama yarıçapı
+  BOMBA_YERCEKIMI: 16, BOMBA_HIZ: 5,
   ASIST_PENCERE: 3,                       // etkiden sonra kaç saniye içindeki ölüm asist sayılır
-  TUZAK_SANS: { arbalet: 25, buz: 15, yumruk: 25, sicak: 20, mayin: 15 },
+  TUZAK_SANS: { arbalet: 25, buz: 15, yumruk: 25, sicak: 20, mayin: 15, bomba: 20 },
 
   // ---- Puan ----
   PUAN_SANIYE: 1, PUAN_KILL: 30, PUAN_REVENGE: 60, PUAN_ASIST: 10,
@@ -63,6 +69,7 @@ UTM.TUZAK = {
   buz:     { ad: "Buz Zemin", yonlu: false, bilgi: "Kaydırır, walljump'ı engeller" },
   yumruk:  { ad: "Puncholine", yonlu: true, bilgi: "Önüne geleni yumruklar" },
   sicak:   { ad: "Dikkat Sıcak Zemin!", yonlu: false, bilgi: "1 sn uyarır, 4 sn yakar" },
-  mayin:   { ad: "Temporal Kayma Mayını", yonlu: false, bilgi: "Üstüne taş gelince zamanı yavaşlatır" }
+  mayin:   { ad: "Temporal Kayma Mayını", yonlu: false, bilgi: "Üstüne taş gelince zamanı yavaşlatır" },
+  bomba:   { ad: "Bombacı", yonlu: true, bilgi: "Yavaşça bomba atar, fitili bitince çevresi patlar" }
 };
 UTM.TUR = Object.keys(UTM.TUZAK);
