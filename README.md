@@ -19,6 +19,10 @@ Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırm
 - `?gecikme=100` adrese eklenirse yapay gecikme oluşur, kötü interneti denemek içindir.
 - `?sunucu=adres:port` kendi PeerJS sunucunuzu kullanır.
 
+## Güncelleme yaparken
+
+Bir dosyayı değiştirince `index.html` içindeki `?v=2` sayılarını artırın (`?v=3` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar.
+
 ## Dosyalar
 
 | Dosya | İçerik |
