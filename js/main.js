@@ -24,12 +24,12 @@
 
   // ---------- Durum ----------
   // S.rol: "" menü, "tek" botlarla, "ev" odayı kuran, "misafir" odaya katılan
-  const S = { rol: "", oda: null, hat: null, benK: "ben", koltuk: [], ayar: { n: 6, godN: 0, gen: 0, yuk: 0, kim: [] }, faz: "lobi", kod: "", macBilgi: null, macNo: 0, sonGod: [] };
+  const S = { rol: "", oda: null, hat: null, benK: "ben", koltuk: [], ayar: { n: 6, godN: 0, gen: 0, yuk: 0, esya: 0, kim: [] }, faz: "lobi", kod: "", macBilgi: null, macNo: 0, sonGod: [] };
   let mac = null;      // {id, w, me, ag, bots, giris, ...}
   let vitrin = false;  // menünün arkasındaki botlu maç
 
   function dunyaAc(bilgi, me, ag) {
-    const w = UTM.yeniDunya({ players: bilgi.p.map(a => ({ name: a[0], ch: a[1], bot: a[2] })), gods: bilgi.g, W: bilgi.W, H: bilgi.H, auth: !ag });
+    const w = UTM.yeniDunya({ players: bilgi.p.map(a => ({ name: a[0], ch: a[1], bot: a[2] })), gods: bilgi.g, W: bilgi.W, H: bilgi.H, E: bilgi.E, auth: !ag });
     mac = { id: bilgi.id, w, me, ag, k: bilgi.k, bots: w.players.map(() => ({})), giris: w.players.map(() => ({ q: [], son: 0, mask: 0 })), sonEv: 0, bekleyen: [], seq: 0, sonK: -1, sayac: 0, bitti: false, ack: 0, gvSon: 0, gvK: 0 };
     R.sifirla(); R.w = w; R.me = me; R.ist = ag; tusTemizle();
   }
@@ -46,7 +46,7 @@
     const n = sinir(S.ayar.n, Math.max(C.EN_AZ_OYUNCU, S.koltuk.length), C.EN_COK_OYUNCU), l = S.koltuk.map(k => ({ k: k.k, ad: k.ad, ch: k.ch, bot: 0 }));
     for (let c = 0; c < 12 && l.length < n; c++) if (!S.koltuk.some(k => k.ch === c)) l.push({ k: "b" + c, ad: BOTAD[c], ch: c, bot: 1 });
     const enCok = Math.min(C.EN_COK_GOD, n - 1), kim = S.ayar.kim.filter(k => l.some(o => o.k === k)).slice(0, enCok), gs = sinir(Math.max(S.ayar.godN || C.godSayisi(n), kim.length), 1, enCok);
-    const enAz = Math.max(C.EN_AZ_GENISLIK, gs * C.GOD_SERIT); return { n, l, kim, gs, enCok, enAz, W: sinir(S.ayar.gen || C.genislik(n), enAz, C.EN_COK_GENISLIK), H: sinir(S.ayar.yuk || C.YUKSEKLIK, C.EN_AZ_YUKSEKLIK, C.EN_COK_YUKSEKLIK) };
+    const enAz = Math.max(C.EN_AZ_GENISLIK, gs * C.GOD_SERIT); return { n, l, kim, gs, enCok, enAz, W: sinir(S.ayar.gen || C.genislik(n), enAz, C.EN_COK_GENISLIK), H: sinir(S.ayar.yuk || C.YUKSEKLIK, C.EN_AZ_YUKSEKLIK, C.EN_COK_YUKSEKLIK), E: sinir(S.ayar.esya || C.esyaDakika(n), C.EN_AZ_ESYA, C.EN_COK_ESYA) };
   }
 
   // ---------- Ekranlar ----------
@@ -66,7 +66,7 @@
   function lobiCiz() {
     const ev = S.rol !== "misafir", ul = $("koltuklar"); ul.textContent = "";
     $("kodKutu").hidden = S.rol === "tek"; $("odaKodu").textContent = S.kod;
-    const d = kadro(), kullanilan = S.koltuk.map(k => k.ch), oto = !S.ayar.godN && !S.ayar.gen && !S.ayar.yuk && !d.kim.length;
+    const d = kadro(), kullanilan = S.koltuk.map(k => k.ch), oto = !S.ayar.godN && !S.ayar.gen && !S.ayar.yuk && !S.ayar.esya && !d.kim.length;
     for (const o of d.l) {
       const li = el("li", (o.bot ? "bot" : "") + (o.k === S.benK ? " ben" : "")), ad = el("div"), secili = d.kim.includes(o.k); ad.append(el("span", "", o.ad)); if (o.bot || o.k === S.benK) ad.append(el("small", "", o.bot ? "bot" : "sen")); li.append(avatar(o.ch), ad);
       if (ev) { const b = el("button", "godDug", "GOD"); b.type = "button"; b.setAttribute("aria-pressed", secili); b.title = secili ? "GOD işaretini kaldır" : "GOD yap"; b.onclick = () => isaretle(o.k); li.append(b); } else if (secili) li.append(el("b", "godDug", "GOD"));
@@ -75,15 +75,16 @@
     const benim = S.koltuk.find(k => k.k === S.benK); lobiKar(benim ? benim.ch : -1, kullanilan);
     $("nSayi").textContent = d.n; $("nEksi").disabled = !ev || d.n <= Math.max(C.EN_AZ_OYUNCU, S.koltuk.length); $("nArti").disabled = !ev || d.n >= C.EN_COK_OYUNCU;
     $("gSayi").textContent = d.gs; $("gEksi").disabled = !ev || d.gs <= 1; $("gArti").disabled = !ev || d.gs >= d.enCok;
-    const gen = $("gen"); gen.min = d.enAz; gen.max = C.EN_COK_GENISLIK; gen.value = d.W; gen.disabled = !ev; $("genSayi").textContent = d.W + " kare";
-    const yuk = $("yuk"); yuk.min = C.EN_AZ_YUKSEKLIK; yuk.max = C.EN_COK_YUKSEKLIK; yuk.value = d.H; yuk.disabled = !ev; $("yukSayi").textContent = d.H + " kare";
+    const gen = $("gen"); gen.min = d.enAz; gen.max = C.EN_COK_GENISLIK; gen.value = d.W; gen.disabled = !ev; $("genSayi").textContent = d.W;
+    const yuk = $("yuk"); yuk.min = C.EN_AZ_YUKSEKLIK; yuk.max = C.EN_COK_YUKSEKLIK; yuk.value = d.H; yuk.disabled = !ev; $("yukSayi").textContent = d.H;
+    const es = $("esya"); es.min = C.EN_AZ_ESYA; es.max = C.EN_COK_ESYA; es.value = d.E; es.disabled = !ev; $("esyaSayi").textContent = "dakikada " + d.E;
     $("oneri").hidden = !ev || oto;
     const ras = d.gs - d.kim.length; $("lobiNot").textContent = `${d.n - d.gs} minyon, ${d.gs} Tetris GOD. ` + (ras ? (d.kim.length ? ras + " GOD daha" : ras > 1 ? "GOD'lar" : "GOD") + " rastgele seçilecek." : d.gs > 1 ? "GOD'lar belli." : "GOD belli.") + (ev ? "" : " Oyunu odayı kuran başlatır.");
-    const imza = JSON.stringify([d.l, d.kim, d.gs, d.W, d.H]);
+    const imza = JSON.stringify([d.l, d.kim, d.gs, d.W, d.H, d.E]);
     if (imza !== vitrinImza) { // arkadaki maç seçilen haritayı ve kadroyu göstersin
       const ilk = !vitrinImza; vitrinImza = imza; clearTimeout(vitrinT);
       const g = d.kim.map(k => d.l.findIndex(o => o.k === k)); for (let i = d.l.length - 1; g.length < d.gs; i--) if (!g.includes(i)) g.push(i);
-      vitrinBilgi = { id: -1, p: d.l.map(o => [o.ad, o.ch, 1]), g, k: [], W: d.W, H: d.H }; vitrinT = setTimeout(() => { if (vitrin && vitrinBilgi) vitrinAc(); }, ilk ? 0 : 220);
+      vitrinBilgi = { id: -1, p: d.l.map(o => [o.ad, o.ch, 1]), g, k: [], W: d.W, H: d.H, E: d.E }; vitrinT = setTimeout(() => { if (vitrin && vitrinBilgi) vitrinAc(); }, ilk ? 0 : 220);
     }
     $("basla").hidden = !ev;
   }
@@ -102,7 +103,7 @@
     const g = d.kim.map(x => d.l.findIndex(o => o.k === x)), hepsi = p.map((_, i) => i), sec = a => a[Math.floor(Math.random() * a.length)];
     while (g.length < d.gs) { const a = hepsi.filter(i => !g.includes(i)), b = a.filter(i => !S.sonGod.includes(p[i][0])); g.push(sec(b.length ? b : a)); }   // aynı kişi üst üste rastgele GOD olmasın
     S.sonGod = g.map(i => p[i][0]);
-    S.macBilgi = { id: ++S.macNo, p, g, k, W: d.W, H: d.H }; S.faz = "oyun"; vitrin = false;
+    S.macBilgi = { id: ++S.macNo, p, g, k, W: d.W, H: d.H, E: d.E }; S.faz = "oyun"; vitrin = false;
     dunyaAc(S.macBilgi, k.indexOf("ben"), false); hudKur(); ekran("oyun"); yayinla();
   }
   function odaKur() {
@@ -324,7 +325,7 @@
   $("cik").onclick = () => { if (S.rol === "misafir") menuye(); else $("lobiye").onclick(); };
   const sayi = y => ayarDegis((a, d) => { a.n = d.n + y; }), godSayi = y => ayarDegis((a, d) => { a.godN = d.gs + y; a.kim = d.kim.slice(0, a.godN); });
   $("nEksi").onclick = () => sayi(-1); $("nArti").onclick = () => sayi(1); $("gEksi").onclick = () => godSayi(-1); $("gArti").onclick = () => godSayi(1);
-  $("gen").oninput = e => ayarDegis(a => { a.gen = +e.target.value; }); $("yuk").oninput = e => ayarDegis(a => { a.yuk = +e.target.value; }); $("oneri").onclick = () => ayarDegis(a => { a.godN = a.gen = a.yuk = 0; a.kim = []; });
+  $("gen").oninput = e => ayarDegis(a => { a.gen = +e.target.value; }); $("yuk").oninput = e => ayarDegis(a => { a.yuk = +e.target.value; }); $("esya").oninput = e => ayarDegis(a => { a.esya = +e.target.value; }); $("oneri").onclick = () => ayarDegis(a => { a.godN = a.gen = a.yuk = a.esya = 0; a.kim = []; });
   $("kopya").onclick = async () => { const u = location.origin === "null" || location.protocol === "file:" ? S.kod : location.href.split("#")[0] + "#" + S.kod; try { await navigator.clipboard.writeText(u); bildir("Kopyalandı"); } catch (e) { bildir("Kodu paylaşın: " + S.kod); } };
   addEventListener("resize", yerlestir); addEventListener("pagehide", () => { if (S.oda) S.oda.kapat(); if (S.hat) S.hat.kapat(); });
 

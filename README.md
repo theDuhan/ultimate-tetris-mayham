@@ -12,7 +12,7 @@
 
 1. Bir kişi **Oda kur**'a basar, çıkan 4 harfli kodu ya da bağlantıyı paylaşır.
 2. Diğerleri kodu yazıp **Katıl** der. Boş koltukları botlar doldurur.
-3. Odayı kuran lobide oyuncu sayısını, GOD sayısını, kimlerin GOD olacağını, harita genişliğini ve yüksekliğini ayarlayabilir; dokunulmazsa önerilenler kullanılır.
+3. Odayı kuran lobide oyuncu sayısını, GOD sayısını, kimlerin GOD olacağını, harita genişliğini, yüksekliğini ve eşya çıkış hızını ayarlayabilir; dokunulmazsa önerilenler kullanılır.
 4. Oyunu odayı kuran başlatır. Oyun onun tarayıcısında çalışır; o çıkarsa oda kapanır.
 
 Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırmak için PeerJS'in ücretsiz sunucusu kullanılır. İnterneti en iyi olan kişinin odayı kurması önerilir (12 kişide yaklaşık 1-1,5 Mbit/sn yükleme).
@@ -22,7 +22,7 @@ Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırm
 
 ## Güncelleme yaparken
 
-Bir dosyayı değiştirince `index.html` içindeki `?v=8` sayılarını artırın (`?v=9` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
+Bir dosyayı değiştirince `index.html` içindeki `?v=9` sayılarını artırın (`?v=10` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
 
 ## Dosyalar
 

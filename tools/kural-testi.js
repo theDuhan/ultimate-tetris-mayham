@@ -174,4 +174,8 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
   const v = dunya(3), g = v.players[1]; olur(v, 1); koy(v, g, -2, 10); v.items.push({ id: 1, kind: KALP, x: -2, y: 10 }); U.kill(v, v.players[2], "ezilme", -1, 0); run(v, [0], 1); const a = v.phase; U.step(v, [0, K.BOSLUK], dt); U.step(v, [0], dt); koy(v, g, 4.5, 12); U.step(v, [0, K.BOSLUK], dt); U.step(v, [0], dt);
   t("hiç minyon kalmasa da kenardaki kalp 5 sn içinde alınıp dirilinebilir", a === "oyun" && g.alive && v.phase === "oyun");
 }
+{ // eşya çıkış hızı
+  const say = E => { const w = U.yeniDunya({ players: Array.from({ length: 6 }, (_, i) => ({ name: "P" + i, ch: i })), gods: [0], E, rnd }); w.phase = "oyun"; w.wait = [1e9]; w.items = []; run(w, [0], 60); return w.items.length; };
+  const a = say(0), b = say(30), c = say(3); t("eşya çıkışı lobiden gelir (önerilen 10, sonra 30 ve 3)", Math.abs(a - 10) <= 1 && Math.abs(b - 30) <= 2 && Math.abs(c - 3) <= 1, [a, b, c].join(", "));
+}
 console.log("\n" + ok + " tamam, " + bad + " hata"); process.exit(bad ? 1 : 0);

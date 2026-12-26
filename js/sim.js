@@ -31,7 +31,7 @@
 
   // ---------- Dünya ----------
   function yeniDunya(opt) {
-    // opt: {players:[{name, ch, bot}], gods:[i], W, H, rnd}; H oyun alanının yüksekliği
+    // opt: {players:[{name, ch, bot}], gods:[i], W, H, E, rnd}; H oyun alanının yüksekliği, E dakikada çıkan eşya
     const n = opt.players.length, W = opt.W || C.genislik(n), H = (opt.H || C.YUKSEKLIK) + 2;
     const w = {
       auth: opt.auth !== false, rnd: opt.rnd || Math.random, W, H, n,
@@ -39,7 +39,7 @@
       grid: new Uint8Array(W * H), pid: new Int32Array(W * H), off: new Float32Array(H), gv: 1, falling: false,
       sky: new Uint8Array(W * H).fill(1), oda: new Uint16Array(W * H), pidc: 0,
       pieces: opt.gods.map(() => null), next: opt.gods.map(() => 0), bag: opt.gods.map(() => []), wait: opt.gods.map(() => 0.3),
-      traps: [], items: [], arrows: [], bombs: [], zones: [], idc: 1, itemT: 3, clear: null, lastGod: opt.gods[0],
+      traps: [], items: [], arrows: [], bombs: [], zones: [], idc: 1, itemT: 3, itemAra: 60 / (opt.E || C.esyaDakika(n)), clear: null, lastGod: opt.gods[0],
       ev: [], evi: 0, sonuc: null, sonSans: 0
     };
     const minyon = opt.players.map((_, i) => i).filter(i => !opt.gods.includes(i));
@@ -590,7 +590,7 @@
       else ghostStep(w, m, masks[m.id] | 0, dt);
     }
     trapsStep(w, dt); bombStep(w, dt);
-    if ((w.itemT -= dt) <= 0) { w.itemT = C.tuzakAralik(w.n); esyaDogur(w); }
+    if ((w.itemT -= dt) <= 0) { w.itemT = w.itemAra; esyaDogur(w); }
     // Bitiş: yaşayan minyon kalmadı. Dirilme hakkı olan hayalet ya da kenarda alınabilecek kalp varsa kısa bir süre tanınır.
     if (w.players.some(m => m.alive)) w.sonSans = 0;
     else if (w.sonSans > 0) { if ((w.sonSans -= dt) <= 0) bitir(w, "god"); }
