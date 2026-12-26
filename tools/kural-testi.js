@@ -1,0 +1,138 @@
+/* Kural testleri: node tools/kural-testi.js */
+require("../js/config.js"); require("../js/sim.js");
+const U = globalThis.UTM, C = U.CFG, K = U.TUS, dt = 1 / 60;
+let ok = 0, bad = 0;
+const t = (ad, v, ek) => { v ? ok++ : bad++; console.log((v ? "  tamam  " : "  HATA   ") + ad + (ek !== undefined ? "  [" + ek + "]" : "")); };
+let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+function dunya(n, gods) {
+  const w = U.yeniDunya({ players: Array.from({ length: n }, (_, i) => ({ name: "P" + i, ch: i })), gods: gods || [0], rnd });
+  w.phase = "oyun"; w.wait = w.wait.map(() => 1e9); w.itemT = 1e9; return w;
+}
+const blok = (w, x, y, c = 1, pid = 900) => { w.grid[y * w.W + x] = c; w.pid[y * w.W + x] = pid; };
+const sutun = (w, x, h, pid) => { for (let i = 0; i < h; i++) blok(w, x, w.H - 1 - i, 1, pid); };
+const koy = (w, m, x, y) => { Object.assign(m, { x, y, vx: 0, vy: 0, ground: false, prev: 0 }); };
+const run = (w, masks, s) => { for (let i = 0; i < Math.round(s * 60); i++) U.step(w, typeof masks === "function" ? masks(i) : masks, dt); };
+const tas = (w, type, x, y, rot = 0) => (w.pieces[0] = { god: w.gods[0], type, rot, x, y, id: 5000, soft: false });
+const uzak = (w, i) => koy(w, w.players[i], w.W - 0.5, 20);   // diğer minyonu güvenli köşeye
+
+{ // zıplama
+  for (const [h, beklenen] of [[1, 1], [2, 1], [3, 1], [4, 0]]) {
+    const w = dunya(3), m = w.players[1]; uzak(w, 2);
+    for (let x = 5; x < 8; x++) sutun(w, x, h, 900 + x); U.gridDegisti(w);
+    koy(w, m, 3.5, w.H - U.HH);
+    let ust = false;
+    for (let i = 0; i < 400; i++) { U.step(w, [0, K.SAG | (i % 60 < 40 && i > 20 ? K.YUKARI : 0)], dt); if (m.ground && m.y < w.H - h - 0.3 && m.x > 5) ust = true; }
+    t(h + " karelik duvarın üstüne " + (beklenen ? "çıkar" : "çıkamaz (walljump denese de)"), ust === !!beklenen);
+  }
+}
+{ // tek duvarda tırmanamaz, yakın iki duvarda tırmanır
+  const tirman = (gap) => {
+    const w = dunya(9, [0, 8]), m = w.players[1]; for (let i = 2; i < 8; i++) koy(w, w.players[i], 0.5, 21);
+    sutun(w, 8, 18, 901); sutun(w, 9 + gap, 18, 902); U.gridDegisti(w);
+    koy(w, m, 9 + gap - 0.4, w.H - U.HH); let en = 99, yon = K.SAG, bas = 0;
+    for (let i = 0; i < 1200; i++) {
+      let mk = yon;
+      if (m.ground) { if (i % 2) mk |= K.YUKARI; }
+      else if (m.wall && m.wall !== m.lastWall && m.vy > -3) { mk |= i % 2 ? K.YUKARI : 0; }
+      else if (m.jumping) mk |= K.YUKARI;
+      const lw = m.lastWall; U.step(w, [0, mk], dt); if (m.lastWall !== lw && m.lastWall) yon = m.lastWall > 0 ? K.SOL : K.SAG;
+      en = Math.min(en, m.y);
+    }
+    return +(w.H - en).toFixed(1);
+  };
+  const r = {}; for (const g of [1, 2, 3, 4, 5, 6, 7, 8]) r[g] = tirman(g);
+  t("yakın iki duvar arasında sınırsız tırmanır (2-4 kare)", r[2] > 17 && r[3] > 17 && r[4] > 17, JSON.stringify(r));
+  t("uzak duvarlarda tırmanamaz (8 kare)", r[8] < 8);
+}
+{ // ezilme ve itme
+  let w = dunya(3), m = w.players[1]; uzak(w, 2); koy(w, m, 4.5, w.H - U.HH); tas(w, 2, 4, 17); run(w, [0], 3);
+  t("üstüne taş düşen minyon ölür", !m.alive); t("ölüm GOD'un hanesine yazılır", w.players[0].kills === 1);
+  w = dunya(3); m = w.players[1]; uzak(w, 2); koy(w, m, 4.5, 21.5); tas(w, 2, 2, 19.5); U.step(w, [K.G_SAG], dt);
+  t("yandan gelen taş iter", m.alive && m.x > 5, m.x.toFixed(2));
+  w = dunya(3); m = w.players[1]; uzak(w, 2); sutun(w, 5, 5); U.gridDegisti(w); koy(w, m, 4.5, 21.5); tas(w, 2, 2, 19.5); U.step(w, [K.G_SAG], dt);
+  t("itecek yer yoksa ezer", !m.alive);
+  w = dunya(3); uzak(w, 1); uzak(w, 2); tas(w, 2, 3, 20); U.step(w, [K.G_SAG], dt); U.step(w, [0], dt);
+  t("yere değen taş artık oynatılamaz", !w.pieces[0]);
+  w = dunya(3); m = w.players[1]; uzak(w, 2); tas(w, 2, 4, 8); koy(w, m, 5, 7.4); run(w, [0], 2);
+  t("düşen taşın üstüne binebilir", m.alive && m.ground && Math.abs(m.y + U.HH - w.pieces[0].y) < 0.1);
+  const x0 = m.x; U.step(w, [K.G_SAG], dt); t("üstündeki minyon taşla birlikte kayar", Math.abs(m.x - x0 - 1) < 0.05);
+}
+{ // boğulma
+  const w = dunya(3), m = w.players[1]; uzak(w, 2);
+  for (const [x, y] of [[3, 21], [3, 20], [4, 19], [5, 19], [6, 20], [6, 21], [3, 19], [6, 19]]) blok(w, x, y); U.gridDegisti(w);
+  koy(w, m, 4.5, 21.5); run(w, [0], 4.8); const a = m.alive; run(w, [0], 0.4);
+  t("kapalı odada 5 saniyede boğulur", a && !m.alive);
+}
+{ // satır silme
+  const w = dunya(3), m = w.players[1]; uzak(w, 2); koy(w, w.players[2], 0.5, 18);
+  for (let x = 0; x < 10; x++) if (x < 4 || x > 7) blok(w, x, 21, 2, 901);
+  for (let x = 0; x < 3; x++) blok(w, x, 20, 3, 902);
+  w.traps.push({ id: 1, kind: "buz", cx: 0, cy: 21, dir: 0, o: 2, age: 5, cd: 0, pid: 901 }, { id: 2, kind: "buz", cx: 1, cy: 20, dir: 0, o: 2, age: 5, cd: 0, pid: 902 });
+  U.gridDegisti(w); koy(w, m, 1.5, 20 - U.HH); tas(w, 1, 4, 19.5); run(w, [0], 1.6);
+  t("dolu satır silinir, üstteki iner", w.grid[21 * 10] === 3 && !w.grid[21 * 10 + 5]);
+  t("silinen satırdaki tuzak gider, üstteki kalır", w.traps.length === 1 && w.traps[0].cy === 21);
+  t("bloğun üstündeki minyon onunla iner", m.alive && Math.abs(m.y - (21 - U.HH)) < 0.02);
+}
+{ // intihar
+  const w = dunya(4), m = w.players[1]; run(w, [0, K.ASAGI], 0.4); const a = m.alive; run(w, [0, K.ASAGI], 0.2);
+  t("S'ye 0,5 sn basınca ölür, kimse puan almaz", a && !m.alive && w.players[0].kills === 0);
+}
+const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1; };
+{ // hayalet: tek tuş akışı
+  const w = dunya(4), h = w.players[1], m = w.players[2]; olur(w, 1);
+  for (let x = 3; x < 6; x++) blok(w, x, 21, 1, 901); blok(w, 7, 21, 1, 903); U.gridDegisti(w); uzak(w, 3); koy(w, m, 9.5, 21);
+  w.items.push({ id: 9, kind: 0, x: -2, y: 10 }); koy(w, h, -2, 10.5);
+  U.step(w, [0, K.BOSLUK], dt); t("Space tuzağı alır", h.carry === 0 && !w.items.length); U.step(w, [0, 0], dt);
+  koy(w, h, 4.5, 15); U.step(w, [0, K.BOSLUK], dt); t("menzilde blok yoksa koyamaz", !h.aim && h.carry === 0); U.step(w, [0, 0], dt);
+  koy(w, h, 4.5, 19.6); U.step(w, [0, K.BOSLUK], dt); t("basılı tutunca en yakın bloğu seçer", h.aim && h.aim.cx === 4 && h.aim.dir === 0);
+  U.step(w, [0, K.BOSLUK | K.SAG], dt); t("basılıyken D yönü sağa çevirir, hayalet yerinde kalır", h.aim.dir === 1 && Math.abs(h.x - 4.5) < 0.05);
+  U.step(w, [0, 0], dt); t("bırakınca tuzak kurulur", w.traps.length === 1 && w.traps[0].dir === 1 && h.carry < 0);
+  h.carry = 1; koy(w, h, 4.5, 19.6); U.step(w, [0, K.BOSLUK], dt); t("aynı parçaya ikinci tuzak konmaz", !h.aim || h.aim.cx === 7);
+  koy(w, h, -9, 5); run(w, [0, K.SOL], 1); t("hayalet harita dışına çıkar ama ekrandan çıkamaz", h.x === -C.KENAR + 0.5);
+}
+{ // arbalet, puan, revenge, diriliş
+  const w = dunya(5), a = w.players[1], b = w.players[2]; uzak(w, 3); uzak(w, 4); koy(w, w.players[3], 0.5, 5); w.players[3].noctl = false;
+  olur(w, 1); blok(w, 2, 21, 1, 901); blok(w, 2, 20, 1, 901); U.gridDegisti(w); koy(w, a, 5, 10);
+  w.traps.push({ id: 1, kind: "arbalet", cx: 2, cy: 20, dir: 1, o: 1, age: 0, cd: 0.4, pid: 901 }); blok(w, 6, 21, 1, 905); U.gridDegisti(w); koy(w, b, 6.5, 20.5);
+  run(w, [0], 0.9); const y1 = b.alive; run(w, [0], 1.2);
+  t("arbalet 1 sn kurulur, sonra vurup öldürür", y1 && !b.alive && a.kills === 1); t("kill 30 puan", a.score === 30, a.score); t("kill alan hayalet dirilme hakkı kazanır", a.canRevive);
+  w.traps = []; koy(w, a, 2.5, 20.5); U.step(w, [0, K.BOSLUK], dt); t("blok içinde dirilemez", !a.alive); U.step(w, [0, 0], dt);
+  koy(w, a, 4.5, 14); U.step(w, [0, K.BOSLUK], dt); t("Space ile dirilir", a.alive); run(w, [0, K.SAG], 0.2); t("havadayken kontrol yok", Math.abs(a.x - 4.5) < 0.01); run(w, [0], 0.6); t("yere inince kısa stun", a.ground && a.stun > 0 || a.stun <= 0 && !a.noctl);
+  w.traps.push({ id: 3, kind: "sicak", cx: 2, cy: 20, dir: 0, o: 2, age: 0, cd: 0, pid: 901 }); run(w, [0], 1); koy(w, a, 2.5, 19.5); run(w, [0], 0.9); const y2 = a.alive; run(w, [0], 0.4);
+  t("sıcak zemin 1 sn uyarır, sonra yakar", y2 && !a.alive); t("revenge: 30 + 60", Math.round(b.score) >= 90, b.score.toFixed(1)); run(w, [0], 5); t("sıcak zemin söner ve kaybolur", !w.traps.length);
+}
+{ // asistler
+  const w = dunya(5), h = w.players[1]; olur(w, 1); for (const i of [2, 3, 4]) uzak(w, i);
+  for (let k = 0; k < 2; k++) { const m = w.players[2]; m.alive = true; m.eff = { 1: w.time + 1 }; U.kill(w, m, "ezilme", -1, 0); }
+  const h2 = h.canRevive, s = h.score; const m = w.players[3]; m.eff = { 1: w.time + 1 }; U.kill(w, m, "ezilme", -1, 0);
+  t("GOD'un öldürdüğünden de asist gelir, 3 asist diriltir", !h2 && h.canRevive, "puan " + h.score);
+}
+{ // yumruk
+  const w = dunya(4), m = w.players[2]; olur(w, 1); uzak(w, 3); blok(w, 0, 21, 1, 901); U.gridDegisti(w); koy(w, m, 2, 21.5);
+  w.traps.push({ id: 1, kind: "yumruk", cx: 0, cy: 21, dir: 1, o: 1, age: 2, cd: 0, pid: 901 }); run(w, [0], 0.05); t("yumruk iter", m.vx > 10); let st = 0; for (let i = 0; i < 90; i++) { U.step(w, [0], dt); if (m.stun > 0) st++; }
+  t("yumruktan sonra yere düşünce 0,2 sn stun", st >= 11 && st <= 13, st + " kare"); U.kill(w, m, "ezilme", -1, 0); t("yumruktan sonraki ölüm asist sayılır", w.players[1].score === 10);
+}
+{ // buz
+  const w = dunya(4), m = w.players[2]; uzak(w, 3); uzak(w, 1); for (let i = 0; i < 6; i++) blok(w, 4, 21 - i, 1, 901 + i); U.gridDegisti(w);
+  for (let i = 0; i < 6; i++) w.traps.push({ id: i, kind: "buz", cx: 4, cy: 21 - i, dir: 0, o: 1, age: 2, cd: 0, pid: 901 + i });
+  koy(w, m, 5.36, 21.5); let en = 99; for (let i = 0; i < 200; i++) { U.step(w, [0, 0, K.SOL | (i % 20 < 14 ? K.YUKARI : 0)], dt); en = Math.min(en, m.y); }
+  t("buzda walljump yok", m.lastWall === 0 && 21.57 - en < 3.4, (21.57 - en).toFixed(2));
+}
+{ // mayın
+  const w = dunya(4), m = w.players[2]; olur(w, 1); uzak(w, 3); for (let x = 4; x < 6; x++) blok(w, x, 21, 1, 901); U.gridDegisti(w); koy(w, m, 6.5, 21.5);
+  w.traps.push({ id: 1, kind: "mayin", cx: 4, cy: 21, dir: 0, o: 1, age: 2, cd: 0, pid: 901 }); tas(w, 2, 4, 18.8); run(w, [0], 0.6);
+  t("üstüne taş oturunca mayın patlar", w.zones.length === 1 && !w.traps.length); const x0 = m.x; run(w, [0, 0, K.SOL], 0); const z = w.zones[0];
+  run(w, i => [0, 0, i % 2 ? 0 : 0], 0.2); koy(w, m, 6.4, 21.57); m.ground = true; run(w, [0, 0, K.SAG], 0.1); t("alanda minyon yavaşlar", m.x - 6.4 < 0.35, (m.x - 6.4).toFixed(2)); run(w, [0], 5); t("alan 5 sn sonra kapanır", !w.zones.length);
+}
+{ // bitiş
+  let w = dunya(3); U.kill(w, w.players[1], "ezilme", -1, 0); U.step(w, [0], dt); const a = w.phase; U.kill(w, w.players[2], "ezilme", -1, 0); U.step(w, [0], dt);
+  t("son minyon ölünce GOD kazanır", a === "oyun" && w.phase === "son" && w.sonuc.kim === "god");
+  w = dunya(4); for (let y = 2; y < 22; y++) for (let x = 3; x < 7; x++) blok(w, x, y, 1, y); for (const i of [1, 2, 3]) koy(w, w.players[i], 0.5 + i * 0.1, 21); U.gridDegisti(w); w.players[3].score = 50; olur(w, 3); w.wait = [0]; run(w, [0], 20);
+  t("alan dolunca hayattaki varsa minyonlar kazanır, sıralama puana göre", w.phase === "son" && w.sonuc.kim === "minyon" && w.sonuc.sira.length === 3, w.phase + " " + JSON.stringify(w.sonuc && w.sonuc.sira));
+  t("8+ kişide 2 GOD, genişlik 20", C.godSayisi(8) === 2 && C.genislik(8) === 20);
+}
+{ // son şans ayarı
+  const w = dunya(3), h = w.players[1], m = w.players[2]; olur(w, 1); koy(w, h, 4.5, 15); C.SON_SANS = 3; U.kill(w, m, "ok", 1, -1); U.step(w, [0], dt); const a = w.phase; U.step(w, [0, K.BOSLUK], dt);
+  t("SON_SANS açılırsa son minyonu öldüren hayalet dirilip oyunu sürdürür", a === "oyun" && h.alive && w.phase === "oyun"); C.SON_SANS = 0;
+}
+console.log("\n" + ok + " tamam, " + bad + " hata"); process.exit(bad ? 1 : 0);

@@ -1,0 +1,46 @@
+# Ultimate Tetris Mayham (prototip)
+
+3-12 kişilik asimetrik parti oyunu. Bir ya da iki kişi Tetris GOD olur, diğerleri minyon. Kurulum, derleme ya da kendi sunucunuz gerekmez.
+
+## GitHub'da yayınlama
+
+1. Yeni bir repo açın ve bu klasörün **içindekileri** (index.html en üstte kalacak şekilde) yükleyin.
+2. Repoda **Settings > Pages** bölümünde kaynak olarak **Deploy from a branch**, dal olarak **main** ve **/ (root)** seçin.
+3. Bir iki dakika sonra oyun `https://KULLANICI.github.io/REPO/` adresinde açılır.
+
+## Online oynama
+
+1. Bir kişi **Oda kur**'a basar, çıkan 4 harfli kodu ya da bağlantıyı paylaşır.
+2. Diğerleri kodu yazıp **Katıl** der. Boş koltukları botlar doldurur.
+3. Oyunu odayı kuran başlatır. Oyun onun tarayıcısında çalışır; o çıkarsa oda kapanır.
+
+Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırmak için PeerJS'in ücretsiz sunucusu kullanılır. İnterneti en iyi olan kişinin odayı kurması önerilir (12 kişide yaklaşık 1-1,5 Mbit/sn yükleme).
+
+- `?gecikme=100` adrese eklenirse yapay gecikme oluşur, kötü interneti denemek içindir.
+- `?sunucu=adres:port` kendi PeerJS sunucunuzu kullanır.
+
+## Dosyalar
+
+| Dosya | İçerik |
+| --- | --- |
+| `js/config.js` | **Bütün denge ayarları.** Hız, zıplama, süreler, puanlar, tuzak olasılıkları |
+| `js/sim.js` | Oyun kuralları (ekran ve ağ bilmez) |
+| `js/bots.js` | GOD, minyon ve hayalet botları |
+| `js/render.js` | Çizim: karakterler, tuzaklar, efektler |
+| `js/net.js` | Oda kurma ve katılma |
+| `js/main.js` | Menü, lobi, klavye, oyun döngüsü |
+| `tools/kural-testi.js` | Kuralları denetler: `node tools/kural-testi.js` |
+| `tools/bot-maclari.js` | Botlarla denge ölçer: `node tools/bot-maclari.js 100` |
+
+## Dökümanda olmayıp bizim seçtiklerimiz
+
+- Son minyon ölünce GOD hemen kazanır. `SON_SANS` 3 yapılırsa, son minyonu öldüren hayalete dirilmek için 3 saniye tanınır.
+- GOD taşı yere değdiği an oturur, kaydırma payı yoktur.
+- Buz ve Sıcak Zemin bloğun dört yanını da etkiler. Arbalet ve Puncholine tek yöne bakar. Mayın bloğun üstüne konur.
+- İntihar sonrası kimse kill ya da asist almaz.
+- Asistler yalnızca hayaletken birikir ve ölünce sıfırlanır.
+- Kendi tuzağınız sizi de öldürür, puan vermez.
+- Hayalet harita dışında ya da blok içinde dirilemez.
+- Oyundan çıkanın yerine bot geçer. Oyun sürerken gelen, sıradaki elde oynar.
+
+PeerJS (MIT), Bungee ve Rubik yazı tipleri (SIL OFL) kullanılmıştır.

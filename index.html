@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ultimate Tetris Mayham</title>
+<meta name="claude:search" content="Ultimate Tetris Mayham: 3-12 kişilik asimetrik parti oyunu prototipi. Bir oyuncu Tetris GOD olup taş indirir, diğerleri minyon olarak hayatta kalmaya çalışır; ölenler hayalet olup bloklara tuzak kurar. Klavyeyle, botlara karşı ya da oda koduyla oynanır. Turkuaz tapınak ve kum rengi kuyu görünümü.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c4650'/%3E%3Cpath d='M4 18h8v-8h8v8h8v8H4z' fill='%23ffc93c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="menude">
+<canvas id="sahne" aria-label="Oyun alanı"></canvas>
+
+<header id="ust">
+  <div id="godlar"></div>
+  <div id="saat"><b id="sure">0:00</b><span id="hiz">Hız 1</span></div>
+  <div id="araclar"><span id="gecikme"></span><button id="sesDug" type="button">Ses açık</button><button id="cik" type="button">Çık</button></div>
+</header>
+
+<main id="menu">
+  <div class="sol">
+    <h1>Ultimate<br>Tetris<br>Mayham</h1>
+    <div class="kart" id="giris">
+      <label for="ad">Oyuncu adın</label>
+      <input id="ad" maxlength="12" autocomplete="off" spellcheck="false">
+      <div id="cevrimici">
+        <button class="ana" id="odaKur" type="button">Oda kur</button>
+        <div class="satir"><input id="kod" maxlength="4" placeholder="Oda kodu" aria-label="Oda kodu" autocomplete="off" spellcheck="false"><button id="katil" type="button">Katıl</button></div>
+      </div>
+      <button id="tek" type="button">Botlarla dene</button>
+      <p id="durum" role="status"></p>
+    </div>
+    <div class="kart" id="lobi" hidden>
+      <div id="kodKutu"><span>Oda kodu</span><b id="odaKodu"></b><button id="kopya" type="button">Bağlantıyı kopyala</button></div>
+      <ul id="koltuklar"></ul>
+      <div id="ayarlar">
+        <div class="satir"><span id="nEt">Toplam oyuncu</span><div class="sayac"><button id="nEksi" type="button" aria-label="Azalt">&minus;</button><b id="nSayi">6</b><button id="nArti" type="button" aria-label="Artır">+</button></div></div>
+        <div class="satir"><label for="godSec">Tetris GOD</label><select id="godSec"></select></div>
+      </div>
+      <p id="lobiNot"></p>
+      <button class="ana" id="basla" type="button">Başlat</button>
+      <button id="lobiCik" type="button">Geri dön</button>
+    </div>
+    <div class="kart" id="tuslar">
+      <h2>Tuşlar</h2>
+      <dl>
+        <dt>Minyon</dt><dd><kbd>A</kbd> <kbd>D</kbd> koş, <kbd>W</kbd> zıpla. Havada duvara değerken <kbd>W</kbd> walljump. <kbd>S</kbd> basılı tut: patla.</dd>
+        <dt>Hayalet</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> uç. <kbd>Space</kbd> tuzağı al, blok yanında basılı tut, <kbd>WASD</kbd> ile yerini seç, bırak. Hakkın varsa <kbd>Space</kbd> diriltir.</dd>
+        <dt>Tetris GOD</dt><dd><kbd>&larr;</kbd> <kbd>&rarr;</kbd> kaydır, <kbd>&uarr;</kbd> çevir, <kbd>Z</kbd> ters çevir, <kbd>&darr;</kbd> hızlandır.</dd>
+      </dl>
+    </div>
+  </div>
+  <div id="yer"></div>
+</main>
+
+<footer id="alt"><p id="ipucu"></p><ul id="oyuncular"></ul></footer>
+
+<section id="sonuc" hidden aria-live="polite">
+  <div class="kart">
+    <h2 id="sonBaslik"></h2><p id="sonAlt"></p>
+    <ol id="kursu"></ol>
+    <ul id="tablo"></ul>
+    <div class="satir" id="sonDug"><button class="ana" id="tekrar" type="button">Tekrar oyna</button><button id="lobiye" type="button">Lobiye dön</button></div>
+    <p id="sonBekle">Odayı kuran yeni oyunu başlatacak.</p>
+  </div>
+</section>
+
+<div id="dokun" aria-hidden="true"><div><button data-t="KeyA">&larr;</button><button data-t="KeyS">&darr;</button><button data-t="KeyD">&rarr;</button></div><div><button data-t="Space">Space</button><button data-t="KeyW">&uarr;</button></div></div>
+<div id="bildirim" role="status"></div>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/net.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
