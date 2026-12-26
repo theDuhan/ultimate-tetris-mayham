@@ -52,7 +52,7 @@
       if (p.rot !== b.plan.r) mk |= (b.plan.r - p.rot + 4) % 4 === 3 ? K.G_TERS : K.G_DON;
       else if (p.x < b.plan.x) mk |= K.G_SAG; else if (p.x > b.plan.x) mk |= K.G_SOL;
     }
-    if (kalan > KARAR - 2 && Math.abs(b.plan.x - p.x) > 3) mk |= b.plan.x > p.x ? K.SAG : K.SOL;   // uzaksa basılı tut, yaklaşınca bırak
+    if (kalan > KARAR - 2 && Math.abs(b.plan.x - p.x) > 2) mk |= b.plan.x > p.x ? K.SAG : K.SOL;   // uzaksa basılı tut, yaklaşınca bırak
     if (hizali || (p.y < 3 && w.time > 4)) mk |= K.ASAGI;
     return mk;
   }

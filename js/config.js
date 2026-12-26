@@ -18,9 +18,10 @@ UTM.CFG = {
   HIZLANMA_ORAN: 0.9,                     // her seferinde süre bu sayıyla çarpılır
   ASAGI_KAT: 3,                           // aşağı tuşu kaç kat hızlandırır
   ASAGI_TAVAN: 14,                        // aşağı tuşuyla en yüksek hız (kare/sn)
-  YAN_ILK: 4,                             // sağa/sola basınca taş 1 kare kayar ve bu hızla başlar (kare/sn)
-  YAN_IVME: 22, YAN_TAVAN: 12,            // basılı tutunca hızlanma ve en yüksek yatay hız
-  YAN_FREN: 40,                           // bırakınca ya da ters yöne basınca yavaşlama; küçülürse taş daha çok kayar
+  YAN_ILK: 1.5,                           // sağa/sola basınca taş 1 kare kayar ve bu hızla başlar (kare/sn)
+  YAN_IVME: 5, YAN_TAVAN: 5,              // basılı tutunca hızlanma ve en yüksek yatay hız
+  YAN_FREN: 14,                           // bırakınca ya da ters yöne basınca yavaşlama; küçülürse taş daha çok kayar
+  YAN_ARALIK: 0.28,                       // tuşa art arda basınca iki kayma arasındaki en kısa süre
   GENISLIK_DENGE: 0.35,                   // geniş haritada taş biraz daha hızlı iner (0 = kapalı)
   YENI_TAS_BEKLEME: 0.25,
   SATIR_SILME: 0.35,                      // satır parlama süresi

@@ -12,7 +12,7 @@ const blok = (w, x, y, c = 1, pid = 900) => { w.grid[y * w.W + x] = c; w.pid[y *
 const sutun = (w, x, h, pid) => { for (let i = 0; i < h; i++) blok(w, x, w.H - 1 - i, 1, pid); };
 const koy = (w, m, x, y) => { Object.assign(m, { x, y, vx: 0, vy: 0, ground: false, prev: 0 }); };
 const run = (w, masks, s) => { for (let i = 0; i < Math.round(s * 60); i++) U.step(w, typeof masks === "function" ? masks(i) : masks, dt); };
-const tas = (w, type, x, y, rot = 0) => (w.pieces[0] = { god: w.gods[0], type, rot, x, y, id: 5000, soft: false, vx: 0, fx: 0, bek: 0 });
+const tas = (w, type, x, y, rot = 0) => (w.pieces[0] = { god: w.gods[0], type, rot, x, y, id: 5000, soft: false, vx: 0, fx: 0, bek: 0, ara: 0 });
 const uzak = (w, i) => koy(w, w.players[i], w.W - 0.5, 20);   // diğer minyonu güvenli köşeye
 
 { // zıplama
@@ -150,9 +150,10 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
 { // GOD ivme ve fren
   const w = dunya(9, [0, 8]); for (let i = 1; i < 8; i++) koy(w, w.players[i], 0.5 + i * 0.01, 21);
   const p = tas(w, 2, 2, 1); U.step(w, [K.G_SAG], dt); for (let i = 0; i < 20; i++) U.step(w, [0], dt); t("tek basış tam 1 kare kaydırır", p.x === 3 && p.vx === 0);
-  const z = []; for (let i = 0; i < 60; i++) { const x = p.x; U.step(w, [K.SAG | (i ? 0 : K.G_SAG)], dt); if (p.x !== x) z.push(i); }
-  t("basılı tutunca giderek hızlanır", z[2] - z[1] > z[6] - z[5], "kareler arası adım: " + z.slice(1).map((v, i) => v - z[i]).join(","));
-  p.x = 8; p.vx = 12; p.fx = 0; let d = 0, en = 8; while (p.vx > 0 && d < 200) { U.step(w, [K.SOL | (d ? 0 : K.G_SOL)], dt); d++; en = Math.max(en, p.x); }
+  const z = []; p.y = 1; for (let i = 0; i < 150; i++) { const x = p.x; U.step(w, [K.SAG | (i ? 0 : K.G_SAG)], dt); if (p.x !== x) z.push(i); }
+  t("basılı tutunca giderek hızlanır", z[1] - z[0] > z[2] - z[1] && z[2] - z[1] > z[6] - z[5] && z[6] - z[5] >= 12, "kareler arası adım: " + z.slice(1).map((v, i) => v - z[i]).join(","));
+  p.x = 8; p.vx = C.YAN_TAVAN; p.fx = 0; p.ara = 0; p.y = 1; let d = 0, en = 8; while (p.vx > 0 && d < 200) { U.step(w, [K.SOL | (d ? 0 : K.G_SOL)], dt); d++; en = Math.max(en, p.x); }
+  { const p2 = tas(w, 2, 2, 1); for (let i = 0; i < 60; i++) U.step(w, [i % 4 ? 0 : K.G_SAG], dt); t("tuşa çok hızlı basmak hız kazandırmaz (1 sn'de en çok 4 kare)", p2.x - 2 <= 4, p2.x - 2 + " kare"); }
   t("tam hızdan ters yöne dönmeden önce fren yapar", d / 60 > 0.25 && d / 60 < 0.4 && p.vx < 0, (d / 60).toFixed(2) + " sn, " + (en - 8) + " kare kaydı");
 }
 { // bombacı
