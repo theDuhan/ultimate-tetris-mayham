@@ -210,15 +210,17 @@
   }
   let son = performance.now(), birik = 0;
   function ilerle() { const n = performance.now(); birik = Math.min(birik + (n - son) / 1000, .25); son = n; while (birik >= DT) { birik -= DT; adim60(); } }
-  let sonCiz = 0, hudT = 0;
+  let sonCiz = 0, hudT = 0, sonKare = 0;
   function kare(ts) {
-    requestAnimationFrame(kare); ilerle(); const dt = Math.min(.1, (ts - sonCiz) / 1000); sonCiz = ts;
+    requestAnimationFrame(kare); sonKare = performance.now(); ilerle(); const dt = Math.min(.1, (ts - sonCiz) / 1000); sonCiz = ts;
     if (!mac) return;
     if (document.body.classList.contains("menude")) yerlestir();
     R.ciz(birik / DT, dt, ts / 1000); if ((hudT -= dt) <= 0) { hudT = .15; if (!vitrin) hudYenile(); }
   }
-  // Sekme arka plana geçince de odayı kuranın oyunu durmasın
-  try { const k = new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),16)"], { type: "text/javascript" }))); k.onmessage = () => { if (document.hidden) ilerle(); }; } catch (e) { setInterval(() => { if (document.hidden) ilerle(); }, 100); }
+  // Çizim durunca (sekme arkada, pencere örtülü) odayı kuranın oyunu durmasın.
+  // document.hidden her durumda doğru bilgi vermediği için son çizimin üstünden geçen süreye bakılır.
+  const arkada = () => { if (performance.now() - sonKare > 60) ilerle(); };
+  try { const k = new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),16)"], { type: "text/javascript" }))); k.onmessage = arkada; } catch (e) { setInterval(arkada, 16); }
   setInterval(() => { if (S.rol === "misafir" && S.hat) S.hat.yolla('{"t":"p"}'); if (S.rol === "ev") yayinla(); }, 1500);
 
   // ---------- Göstergeler ----------
