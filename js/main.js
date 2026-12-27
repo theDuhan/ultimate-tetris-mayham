@@ -136,7 +136,7 @@
           const k = S.koltuk.find(k => k.k === id); if (k && karBos(o.c)) { k.ch = o.c; if (!$("lobi").hidden) lobiCiz(); yayinla(); }
         } else if (o.t === "i" && mac && !vitrin && o.m === mac.id && Array.isArray(o.a) && Number.isInteger(o.q)) {
           const j = mac.k.indexOf(id); if (j < 0) return; const g = mac.giris[j]; g.z = +o.z || 0;
-          for (let i = 0; i < o.a.length && i < 40; i++) { const q = o.q - o.a.length + 1 + i; if (q > (g.q.length ? g.q[g.q.length - 1][0] : g.son)) g.q.push([q, o.a[i] & 1023]); }
+          for (let i = 0; i < o.a.length && i < 40; i++) { const q = o.q - o.a.length + 1 + i; if (q > (g.q.length ? g.q[g.q.length - 1][0] : g.son)) g.q.push([q, o.a[i] & UTM.TUM_TUS]); }
           if (g.q.length > 40) g.q.splice(0, g.q.length - 40);
         }
       }
@@ -207,7 +207,7 @@
     if (["kay", "don"].includes(e.k)) { if (e.g === mac.me) Ses.cal(e.k); return; }
     if (["al", "koy", "olmaz", "hak", "asist"].includes(e.k) && e.p !== mac.me) return;
     if (["zip", "duvar", "kon"].includes(e.k) && e.p !== mac.me) return;
-    Ses.cal(e.k); void ben;
+    Ses.cal(e.k === "otur" && e.h ? "gum" : e.k); void ben;
   }
 
   // ---------- Klavye ----------
@@ -217,7 +217,7 @@
   function bas(code) {
     if (basili.has(code)) return; basili.add(code); yeni |= TUSLAR[code] || 0;
     if (code === "KeyZ" || code === "KeyQ") anlik |= K.G_TERS; const b = TUSLAR[code];
-    if (b === 1) anlik |= K.G_DON; if (b === 2 || b === 8) { anlik |= b === 2 ? K.G_SOL : K.G_SAG; sonYon = b; }
+    if (b === 1) anlik |= K.G_DON; if (b === 2 || b === 8) { anlik |= b === 2 ? K.G_SOL : K.G_SAG; sonYon = b; } if (b === 16) anlik |= K.G_CAK;
   }
   const birak = code => { basili.delete(code); };
   addEventListener("keydown", e => {
@@ -294,7 +294,7 @@
   }
   function ipucu(w) {
     const m = w.players[mac.me]; if (!m) return ["İzliyorsun", 0]; if (w.phase === "son") return ["", 0];
-    if (m.god) return ["← → kaydır, ↑ çevir, Z ters çevir, ↓ hızlandır. Taş yere değdiği an oturur.", 0];
+    if (m.god) { const p = w.pieces[w.gods.indexOf(m.id)]; return p && p.cak ? ["Taş kilitlendi, çakılıyor!", 1] : ["← → kaydır, ↑ çevir, Z ters çevir, ↓ hızlandır, Space: kilitle ve çak. Taş yere değdiği an oturur.", 0]; }
     if (m.alive) {
       if (m.noctl) return ["Yere düşene kadar kontrol yok", 1]; if (m.kan > 0) return ["Blok kuruluyor… kıpırdarsan iptal olur", 1]; if (m.air < C.BOGULMA - .1) return ["Kapalı kaldın! Yol açılmazsa boğulacaksın", 1];
       return ["A D koş, W zıpla, duvarda yine W walljump. Space'i 2 sn basılı tut: altına blok koy. S basılı: patla", 0];

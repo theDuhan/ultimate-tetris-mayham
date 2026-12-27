@@ -24,6 +24,8 @@ UTM.CFG = {
   HIZLANMA_ORAN: 0.9,                     // her seferinde süre bu sayıyla çarpılır
   ASAGI_KAT: 3,                           // aşağı tuşu kaç kat hızlandırır
   ASAGI_TAVAN: 14,                        // aşağı tuşuyla en yüksek hız (kare/sn)
+  CAKMA_BEKLEME: 0.6,                     // Space'e basınca taş kilitlenir ve bu kadar süre havada durur
+  CAKMA_IVME: 90, CAKMA_TAVAN: 30,        // sonra bu ivmeyle hızlanıp en çok bu hızla iner (kare/sn)
   YAN_ILK: 1.5,                           // sağa/sola basınca taş 1 kare kayar ve bu hızla başlar (kare/sn)
   YAN_IVME: 5, YAN_TAVAN: 5,              // basılı tutunca hızlanma ve en yüksek yatay hız
   YAN_FREN: 14,                           // bırakınca ya da ters yöne basınca yavaşlama; küçülürse taş daha çok kayar

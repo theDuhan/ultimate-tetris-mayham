@@ -41,10 +41,11 @@
   }
   function godBot(w, i, b, dt) {
     const p = w.pieces[w.gods.indexOf(i)]; if (!p) { b.pid = 0; return 0; }
-    if (b.pid !== p.id) { b.pid = p.id; b.re = 0; b.cd = 0.25; }
+    if (b.pid !== p.id) { b.pid = p.id; b.re = 0; b.cd = 0.25; b.cak = w.rnd() < 0.35 ? 2 + w.rnd() * 6 : 0; }
     // İnsan gibi davransın: taş inişe yaklaşınca hedef değiştirmeyi bırakır
     let kalan = 0; { let y = Math.ceil(p.y); while (UTM.fits(w, p, p.x, y + 1, p.rot, true)) y++; kalan = y - p.y; }
     if ((b.re -= dt) <= 0 && (kalan > KARAR || !b.plan)) { b.re = 1; godPlan(w, p, b); }
+    if (p.cak) return 0;
     let mk = 0; if (!b.plan) return K.ASAGI;
     const hizali = p.x === b.plan.x && p.rot === b.plan.r;
     if ((b.cd -= dt) <= 0 && kalan > KARAR - 2) {
@@ -53,6 +54,7 @@
       else if (p.x < b.plan.x) mk |= K.G_SAG; else if (p.x > b.plan.x) mk |= K.G_SOL;
     }
     if (kalan > KARAR - 2 && Math.abs(b.plan.x - p.x) > 2) mk |= b.plan.x > p.x ? K.SAG : K.SOL;   // uzaksa basılı tut, yaklaşınca bırak
+    if (hizali && b.cak && p.y > b.cak && kalan > KARAR) return K.G_CAK;   // bazı taşları çakar
     if (hizali || (p.y < 3 && w.time > 4)) mk |= K.ASAGI;
     return mk;
   }
@@ -85,7 +87,7 @@
             const xs = UTM.HUCRE[p.type][p.rot].map(c => p.x + c[0]), l = Math.min(...xs), r = Math.max(...xs) + 1, alt = p.y + 2;
             const cx = x + 0.5, uz = cx < l ? l - cx : cx > r ? cx - r : 0;
             if (alt > hs[x] + 0.5) continue;
-            const yakin = Math.max(0.2, 1 - (hs[x] - alt) / 12);
+            const yakin = p.cak ? 1.3 : Math.max(0.2, 1 - (hs[x] - alt) / 12);   // çakılan taştan hemen kaç
             s -= Math.max(0, 9 - uz * 2.6) * yakin;                    // taşın altı ve yakını
             // alçalan taşın altından karşıya geçme
             if (yon && hs[mx] - alt < 3.5 && ((m.x < l && cx > r) || (m.x > r && cx < l) || (uz === 0 && (m.x < l || m.x > r)))) s -= 7;

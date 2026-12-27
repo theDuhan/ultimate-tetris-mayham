@@ -22,7 +22,7 @@ Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırm
 
 ## Güncelleme yaparken
 
-Bir dosyayı değiştirince `index.html` içindeki `?v=13` sayılarını artırın (`?v=14` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
+Bir dosyayı değiştirince `index.html` içindeki `?v=14` sayılarını artırın (`?v=15` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
 
 ## Dosyalar
 
@@ -41,6 +41,7 @@ Bir dosyayı değiştirince `index.html` içindeki `?v=13` sayılarını artır�
 ## Dökümanda olmayıp bizim seçtiklerimiz
 
 - Hiç minyon kalmayınca, dirilme hakkı (kill, 3 asist ya da kalp) olan hayaletlere 5 saniye tanınır (`SON_SANS`). Hakkı olan yoksa ama kenarda kalp varsa yine 5 saniye vardır; ikisi de yoksa oyun hemen biter.
+- GOD Space'e basınca taş kilitlenir: 0,6 saniye havada durur (`CAKMA_BEKLEME`), sonra hızlanarak çakılır (`CAKMA_IVME`, `CAKMA_TAVAN`). O taş artık kaydırılamaz, çevrilemez; ineceği yer herkese kırmızı görünür.
 - Hayaletler tuzağı duran bloklara da GOD'un o an indirdiği taşa da takabilir. Taştaki tuzak taşla iner, taş dönünce yönü de döner, inerken çalışır ve taş oturunca bloğun üstünde kalır. Temporal mayın beklemez: konduğu an çevresinde zaman 5 saniye yavaşlar (`MAYIN_SURE`), inen taştaysa alan taşla birlikte iner. Taşların kendisi yavaşlamaz; hayalet kendi mayınından etkilenmez.
 - Kalp tuzaklarla aynı yerde, daha seyrek çıkar; aynı anda en çok 1 tane durur (`EN_COK_KALP`).
 - Kapalı oda 4 kareden büyükse boğulma olmaz (`BOGULMA_ALAN`).

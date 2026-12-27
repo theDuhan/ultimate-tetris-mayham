@@ -202,4 +202,12 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
     const s = JSON.parse(JSON.stringify(U.pack(w, true, true))), v = U.yeniDunya({ auth: false, players: w.players.map(q => ({ name: q.name, ch: q.ch })), gods: [0], W: w.W }); U.unpack(v, s, 1, null); const A = U.tuzakYeri(w, w.traps[0]), B = U.tuzakYeri(v, v.traps[0]);
     t("ağdan giden tuzak aynı yerde", B && A.x === B.x && Math.abs(A.y - B.y) < 0.01 && A.dir === B.dir && v.traps[1].cx === 2 && !v.traps[1].tp); }
 }
+{ // GOD Space ile taşı kilitleyip çakar
+  const w = dunya(3), m = w.players[1]; uzak(w, 2); koy(w, m, 0.5, 21.5); const p = tas(w, 3, 4, 3); U.step(w, [K.G_CAK], dt); const y0 = p.y;
+  run(w, i => [K.SAG | (i % 9 ? 0 : K.G_SAG | K.G_DON) | K.ASAGI], C.CAKMA_BEKLEME - 0.05); t("çakmadan önce taş havada durur", p.y === y0 && !!p.cak, p.y); t("kilitli taş kaymaz, dönmez", p.x === 4 && p.rot === 0);
+  let s = 0, en = 0, o = p.y; while (w.pieces[0] === p && s < 300) { U.step(w, [K.G_SOL], dt); s++; en = Math.max(en, p.y - o); o = p.y; } t("sonra hızla iner ve oturur", s / 60 < 1.2 && p.x === 4 && w.grid[21 * w.W + 4] === 3, (s / 60).toFixed(2) + " sn"); t("inişte hızlanır", en > 0.45, (en * 60).toFixed(0) + " kare/sn");
+  { const v = dunya(3), a = v.players[1]; uzak(v, 2); koy(v, a, 5.5, 21.57); tas(v, 2, 5, 6); U.step(v, [K.G_CAK], dt); run(v, [0], 0.55); const once = a.alive; run(v, [0], 1.2); t("altında kalan ezilir, kill GOD'a yazılır", once && !a.alive && v.players[0].kills === 1); }
+  { const v = dunya(3), a = v.players[1]; uzak(v, 2); koy(v, a, 5.5, 21.57); tas(v, 2, 5, 6); U.step(v, [K.G_CAK], dt); run(v, [0, K.SOL], 1.8); t("bekleme süresinde kaçan kurtulur", a.alive); }
+  { const v = dunya(3), q = tas(v, 1, 3, 4); uzak(v, 1); uzak(v, 2); U.step(v, [K.G_CAK], dt); run(v, [0], 0.7); const z = U.yeniDunya({ auth: false, players: v.players.map(k => ({ name: k.name, ch: k.ch })), gods: [0], W: v.W }); U.unpack(z, JSON.parse(JSON.stringify(U.pack(v, true, true))), 1, null); for (let i = 0; i < 6; i++) { U.step(v, [0], dt); U.clientStep(z, 1, 0, dt); } t("çakılma ağda aynı ilerler", z.pieces[0].cak && Math.abs(z.pieces[0].y - q.y) < 0.02, (z.pieces[0].y - q.y).toFixed(3)); }
+}
 console.log("\n" + ok + " tamam, " + bad + " hata"); process.exit(bad ? 1 : 0);

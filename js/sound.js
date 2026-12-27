@@ -12,6 +12,7 @@
   const L = {
     zip: () => ton(260, 520, .12, "square", .22), duvar: () => ton(360, 720, .12, "square", .25), kon: () => hisir(.06, 500, .3),
     otur: () => { hisir(.14, 260, 1); ton(110, 55, .14, "triangle", .9); }, kay: () => ton(190, 170, .03, "triangle", .3), don: () => ton(300, 380, .05, "triangle", .3),
+    cak: () => { ton(150, 620, .55, "sawtooth", .26); ton(75, 310, .55, "square", .16); }, gum: () => { hisir(.4, 340, 1); ton(150, 32, .42, "triangle", 1); ton(70, 28, .5, "sine", .9); },
     satir: () => [523, 659, 784, 1047].forEach((f, i) => ton(f, f, .16, "square", .3, i * .06)),
     olum: () => { hisir(.3, 900, .9); ton(420, 60, .4, "sawtooth", .4); }, ok: () => hisir(.08, 3000, .35), carp: () => hisir(.05, 1800, .25),
     yumruk: () => { hisir(.12, 700, .9); ton(160, 480, .2, "sine", .7); }, mayin: () => ton(900, 90, .7, "sine", .6),

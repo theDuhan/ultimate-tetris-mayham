@@ -4,8 +4,9 @@
 (function () {
   "use strict";
   const C = UTM.CFG, TUR = UTM.TUR;
-  const T = UTM.TUS = { YUKARI: 1, SOL: 2, ASAGI: 4, SAG: 8, BOSLUK: 16, G_SOL: 64, G_SAG: 128, G_DON: 256, G_TERS: 512 };
-  UTM.ANLIK = T.G_SOL | T.G_SAG | T.G_DON | T.G_TERS;   // tek seferlik GOD komutları
+  const T = UTM.TUS = { YUKARI: 1, SOL: 2, ASAGI: 4, SAG: 8, BOSLUK: 16, G_SOL: 64, G_SAG: 128, G_DON: 256, G_TERS: 512, G_CAK: 1024 };
+  UTM.TUM_TUS = Object.values(T).reduce((a, b) => a | b, 0);   // ağdan yalnızca bu tuşlar kabul edilir
+  UTM.ANLIK = T.G_SOL | T.G_SAG | T.G_DON | T.G_TERS | T.G_CAK;   // tek seferlik GOD komutları
   const KUTU = 8;                                       // minyonun koyduğu 1 karelik blok
   const KALP = TUR.indexOf("kalp");
   const HW = C.GEN / 2, HH = C.BOY / 2, EPS = 1e-4;
@@ -206,12 +207,23 @@
     if (Math.abs(p.fx) >= 1) { const d = Math.sign(p.fx); if (godShift(w, p, d)) p.fx -= d; else p.vx = p.fx = 0; }
     if (!p.vx) p.fx = 0;
   }
+  function godKomut(w, p, mk, dt) { // GOD'un tuşları; taş çakılmaya bırakıldıysa hiçbiri işlemez
+    if (p.cak) return;
+    if (mk & T.G_CAK) { p.cak = 1; p.cb = C.CAKMA_BEKLEME; p.cv = 0; p.vx = p.fx = p.bek = 0; ev(w, "cak", { g: p.god }); return; }
+    godYatay(w, p, mk, dt);
+    if (mk & T.G_DON) godRotate(w, p, 1);
+    if (mk & T.G_TERS) godRotate(w, p, -1);
+  }
   const godHiz = w => 1 / (C.TAS_SANIYE * Math.pow(C.HIZLANMA_ORAN, Math.floor(w.time / C.HIZLANMA_ARALIK)) *
     Math.pow(10 / (w.W / w.gods.length), C.GENISLIK_DENGE));
   UTM.godHiz = godHiz;
 
   function pieceFall(w, p, dt, soft) { // true: yere değdi
-    let v = godHiz(w); if (soft) v = Math.max(v, Math.min(v * C.ASAGI_KAT, C.ASAGI_TAVAN));
+    let v = godHiz(w);
+    if (p.cak) { // önce havada bekler, sonra hızlanarak iner
+      soft = false; if (p.cb > 0) { p.cb = Math.max(0, p.cb - dt); p.soft = false; return false; }
+      p.cv = Math.min(C.CAKMA_TAVAN, p.cv + C.CAKMA_IVME * dt); v = Math.max(v, p.cv);
+    } else if (soft) v = Math.max(v, Math.min(v * C.ASAGI_KAT, C.ASAGI_TAVAN));
     p.soft = soft; let left = v * dt;
     while (left > 1e-7) {
       const yi = Math.floor(p.y + EPS), at = p.y - yi < EPS;
@@ -239,7 +251,7 @@
     for (const m of w.players) { if (m.aim && m.aim.tp === p.id) otur(m.aim); if (m.tgt && m.tgt.tp === p.id) m.tgt = null; }
     w.pieces[g] = null; w.wait[g] = C.YENI_TAS_BEKLEME; w.lastGod = p.god;
     grid(w);
-    ev(w, "otur", { x: p.x, y: p.y, c: p.type, r: p.rot });
+    ev(w, "otur", { x: p.x, y: p.y, c: p.type, r: p.rot, h: p.cak ? 1 : 0 });
     satirBak(w, p.god);
   }
   function satirBak(w, god) { // dolan satırları silinmeye ayır; god -1 ise satırı minyon bloğu doldurmuştur
@@ -633,13 +645,13 @@
       if (!p) {
         if ((w.wait[g] -= dt) > 0 || w.clear || w.falling) continue;
         const type = w.next[g], n = SEKIL[type][0];
-        p = { god, type, rot: 0, x: Math.round(w.W * (g + 0.5) / w.gods.length - n / 2), y: 0, id: w.idc++, soft: false, vx: 0, fx: 0, bek: 0, ara: 0 };
+        p = { god, type, rot: 0, x: Math.round(w.W * (g + 0.5) / w.gods.length - n / 2), y: 0, id: w.idc++, soft: false, vx: 0, fx: 0, bek: 0, ara: 0, cak: 0, cb: 0, cv: 0 };
         if (!fits(w, p, p.x, 0, 0, true)) { ev(w, "doldu", {}); bitir(w, "minyon"); return; }
         if (!fits(w, p, p.x, 0, 0)) continue;                 // doğma yerinde diğer GOD'un taşı var
         w.pieces[g] = p; w.next[g] = cek(w, g); sikisan(w, p);
         continue;
       }
-      for (const mk of mks) { godYatay(w, p, mk, dt); if (mk & T.G_DON) godRotate(w, p, 1); if (mk & T.G_TERS) godRotate(w, p, -1); }
+      for (const mk of mks) godKomut(w, p, mk, dt);
       if (pieceFall(w, p, dt, mks.length ? !!(mks[mks.length - 1] & T.ASAGI) : p.soft)) lock(w, g);
     }
     alanlar(w);
@@ -671,11 +683,7 @@
       for (let g = 0; g < w.gods.length; g++) {
         const p = w.pieces[g]; if (!p) continue;
         const mine = w.gods[g] === me;
-        if (mine) {
-          godYatay(w, p, mask, dt);
-          if (mask & T.G_DON) godRotate(w, p, 1);
-          if (mask & T.G_TERS) godRotate(w, p, -1);
-        }
+        if (mine) godKomut(w, p, mask, dt);
         pieceFall(w, p, dt, mine ? !!(mask & T.ASAGI) : p.soft);
       }
       alanlar(w); rowsFall(w, dt);
@@ -693,7 +701,7 @@
       k: w.tick, h: w.phase === "geri" ? 0 : w.phase === "oyun" ? 1 : 2, z: w.phase === "geri" ? r2(w.geri) : r2(w.time),
       p: w.players.map(m => m.god ? 0 : [(m.alive ? 1 : 0) | (m.ground ? 2 : 0) | (m.canRevive ? 4 : 0) | (m.face > 0 ? 8 : 0) | (m.stun > 0 ? 16 : 0) | (m.sui > 0 ? 32 : 0) | (m.launch > 0 || m.noctl ? 64 : 0) | (m.wall ? 128 : 0),
         r2(m.x), r2(m.y), Math.round(m.vx * 10), Math.round(m.vy * 10), m.carry, Math.round(m.air * 10), Math.round(m.kan * 20)].concat(m.aim ? yerPaket(m.aim) : [])),
-      t: w.pieces.map(p => p ? [p.id, p.type, p.rot, p.x, r3(p.y), p.soft ? 1 : 0, r3(p.vx), r3(p.fx), p.bek, r3(p.ara)] : 0),
+      t: w.pieces.map(p => p ? [p.id, p.type, p.rot, p.x, r3(p.y), p.soft ? 1 : 0, r3(p.vx), r3(p.fx), p.bek, r3(p.ara)].concat(p.cak ? [1, r3(p.cb), r3(p.cv)] : []) : 0),
       o: w.arrows.map(a => [a.id, r2(a.x), r2(a.y), a.dir, a.o])
     };
     if (w.bombs.length) s.u = w.bombs.map(b => [b.id, r2(b.x), r2(b.y), r2(b.f), b.o]);
@@ -734,7 +742,7 @@
       const m = w.players[me], a = mine;
       Object.assign(m, { x: a[0] / 1000, y: a[1] / 1000, vx: a[2] / 1000, vy: a[3] / 1000, lastWall: a[4], coyote: a[5] / 1000, jbuf: a[6] / 1000, lock: a[7] / 1000, stun: a[8] / 1000, launch: a[9] / 1000, noctl: !!a[10], jumping: !!a[11], prev: a[12], sui: a[13] / 1000, ice: !!a[14], kan: a[15] / 1000, kanOk: !!a[16], blokT: a[17] / 1000, tgt: a[18] ? yerAc(a[18]) : null });
     }
-    w.pieces = s.t.map((a, g) => a ? { id: a[0], type: a[1], rot: a[2], x: a[3], y: a[4] / 1000, soft: !!a[5], vx: a[6] / 1000, fx: a[7] / 1000, bek: a[8], ara: a[9] / 1000, god: w.gods[g] } : null);
+    w.pieces = s.t.map((a, g) => a ? { id: a[0], type: a[1], rot: a[2], x: a[3], y: a[4] / 1000, soft: !!a[5], vx: a[6] / 1000, fx: a[7] / 1000, bek: a[8], ara: a[9] / 1000, cak: a[10] || 0, cb: (a[11] || 0) / 1000, cv: (a[12] || 0) / 1000, god: w.gods[g] } : null);
     w.arrows = s.o.map(a => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, dir: a[3], o: a[4] }));
     if (s.y) {
       s.y.s.forEach((a, i) => { const m = w.players[i]; m.score = a[0]; m.kills = a[1]; m.assists = a[2]; m.killedBy = a[3]; m.lines = a[4]; m.assistTop = a[5]; m.bot = !!a[6]; });
