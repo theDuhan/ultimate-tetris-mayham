@@ -183,4 +183,20 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
   const say = E => { const w = U.yeniDunya({ players: Array.from({ length: 6 }, (_, i) => ({ name: "P" + i, ch: i })), gods: [0], E, rnd }); w.phase = "oyun"; w.wait = [1e9]; w.items = []; run(w, [0], 60); return w.items.length; };
   const a = say(0), b = say(30), c = say(3); t("eşya çıkışı lobiden gelir (açılışta 23, sonra 30 ve 3)", Math.abs(a - 23) <= 2 && Math.abs(b - 30) <= 2 && Math.abs(c - 3) <= 1, [a, b, c].join(", "));
 }
+{ // hayalet, GOD'un indirdiği taşa tuzak takar
+  const kur = (type, kind, x = 4, y = 6, rot = 0) => { const w = dunya(4), h = w.players[1]; uzak(w, 2); koy(w, w.players[3], 0.5, 21.5); h.alive = false; h.carry = U.TUR.indexOf(kind); const p = tas(w, type, x, y, rot); return { w, h, p }; };
+  { const { w, h, p } = kur(2, "arbalet"); koy(w, h, 6.8, 6.6); U.step(w, [0, K.BOSLUK], dt); t("inen taş hedeflenir", h.aim && h.aim.tp === p.id);
+    const y0 = h.y, p0 = p.y; run(w, [0, K.BOSLUK], 0.5); t("yer seçerken hayalet taşla birlikte iner", p.y > p0 + 0.2 && Math.abs(h.y - y0 - (p.y - p0)) < 0.05, (h.y - y0).toFixed(2));
+    U.step(w, [0, K.BOSLUK | K.SAG], dt); U.step(w, [0, 0], dt); const tr = w.traps[0], q = U.tuzakYeri(w, tr); t("bırakınca taşa takılır", w.traps.length === 1 && tr.tp === p.id && h.carry < 0 && q.dir === 1);
+    const d0 = q.dir; U.step(w, [K.G_DON], dt); t("taş dönünce tuzak da döner", U.tuzakYeri(w, tr).dir === (d0 + 1) % 4); U.step(w, [K.G_TERS], dt);
+    let ok1 = false; for (let i = 0; i < 90 && !ok1; i++) { U.step(w, [0], dt); ok1 = w.arrows.length > 0; } t("taş inerken arbalet ok atar", ok1 && !!w.pieces[0]);
+    const h1 = tr.h; run(w, [K.ASAGI], 8); const c = U.HUCRE[2][0][h1]; t("taş oturunca tuzak bloğun üstünde kalır", !tr.tp && w.grid[tr.cy * w.W + tr.cx] === 2 && tr.cy === w.H - 2 + c[1] && tr.dir === 1); }
+  { const { w, p } = kur(1, "sicak", 4, 6), m = w.players[2]; w.traps.push({ id: 7, kind: "sicak", cx: -1, cy: -1, dir: 0, o: 1, age: 2.1, cd: 0, pid: 0, tp: p.id, h: 1 }); koy(w, m, 5.5, 7 - U.HH); run(w, [0], 0.1); t("inen taştaki sıcak zemin yakar, kill hayalete yazılır", !m.alive && w.players[1].kills === 1 && w.players[1].canRevive && !w.players[0].kills); }
+  { const { w, h, p } = kur(3, "mayin", 4, 6); koy(w, h, 5.5, 8.4); U.step(w, [0, K.BOSLUK], dt); const a = h.aim && U.HUCRE[3][0][h.aim.h]; t("mayın taşın üstü açık karesine konur", !!a && !(a[0] === 1 && a[1] === 1)); }
+  { const { w, p } = kur(1, "buz", 4, 6), m = w.players[2]; for (let i = 0; i < 4; i++) w.traps.push({ id: 20 + i, kind: "buz", cx: -1, cy: -1, dir: 0, o: 1, age: 2, cd: 0, pid: 0, tp: p.id, h: i }); koy(w, m, 5.5, 7 - U.HH); run(w, [0], 0.1); t("inen taştaki buz kaydırır", m.ground && m.ice); }
+  { const { w, p } = kur(2, "bomba", 4, 6); w.traps.push({ id: 7, kind: "bomba", cx: -1, cy: -1, dir: 3, o: 1, age: 2, cd: 0, pid: 0, tp: p.id, h: 0 }, { id: 8, kind: "yumruk", cx: 2, cy: 3, dir: 0, o: 1, age: 2, cd: 0, pid: 0, tp: 0, h: 0 });
+    run(w, [0], 0.05); t("inen taştaki bombacı bomba atar", w.bombs.length === 1);
+    const s = JSON.parse(JSON.stringify(U.pack(w, true, true))), v = U.yeniDunya({ auth: false, players: w.players.map(q => ({ name: q.name, ch: q.ch })), gods: [0], W: w.W }); U.unpack(v, s, 1, null); const A = U.tuzakYeri(w, w.traps[0]), B = U.tuzakYeri(v, v.traps[0]);
+    t("ağdan giden tuzak aynı yerde", B && A.x === B.x && Math.abs(A.y - B.y) < 0.01 && A.dir === B.dir && v.traps[1].cx === 2 && !v.traps[1].tp); }
+}
 console.log("\n" + ok + " tamam, " + bad + " hata"); process.exit(bad ? 1 : 0);

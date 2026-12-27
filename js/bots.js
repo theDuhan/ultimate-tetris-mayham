@@ -95,8 +95,9 @@
           if (cukur > 0) s -= cukur * 1.5;                             // iki yanı yüksek yerde kapanma riski
           if (x > 0 && x < w.W - 1 && hs[x] - Math.max(hs[x - 1], hs[x + 1]) > 1) s -= 3;
           s -= hs[x] * 0.35;                                           // yüksek yer iyidir
-          for (const t of w.traps) {
-            const d = Math.abs(t.cx - x) + Math.abs(t.cy - hs[x]);
+          for (const z of w.traps) {
+            const q = UTM.tuzakYeri(w, z); if (!q) continue;
+            const t = { kind: z.kind, dir: q.dir, cx: q.x, cy: q.y }, d = Math.abs(t.cx - x) + Math.abs(t.cy - hs[x]);
             if (t.kind === "sicak" && d < 2) s -= 9;
             else if (t.kind === "arbalet" && ((t.dir === 1 && x > t.cx) || (t.dir === 3 && x < t.cx)) && Math.abs(t.cy - hs[x] + 1) < 1) s -= 2.5;
             else if (t.kind === "arbalet" && !(t.dir & 1) && t.cx === x) s -= 3;
@@ -153,16 +154,17 @@
       }
       tx = b.d.x + 0.5; ty = b.d.y; bas = Math.hypot(tx - m.x, ty - m.y) < 0.5 && UTM.dirilebilir(w, m);
     } else if (m.aim) {
-      b.a = (b.a || 0) + dt; const v = w.players[b.v]; let mk = b.a < 0.35 ? K.BOSLUK : 0;
-      if (mk && v && b.a > 0.1) { const dx = v.x - m.aim.cx - 0.5, dy = v.y - m.aim.cy - 0.5; mk |= Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? K.SAG : K.SOL) : dy > 0 ? K.ASAGI : K.YUKARI; }
+      b.a = (b.a || 0) + dt; const v = w.players[b.v], q = UTM.tuzakYeri(w, m.aim); let mk = b.a < 0.35 ? K.BOSLUK : 0;
+      if (mk && v && q && b.a > 0.1) { const dx = v.x - q.x - 0.5, dy = v.y - q.y - 0.5; mk |= Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? K.SAG : K.SOL) : dy > 0 ? K.ASAGI : K.YUKARI; }
       return mk;
     } else if (m.carry >= 0) {
       b.a = 0;
       if ((b.t = (b.t || 0) - dt) <= 0 || !w.players[b.v] || !w.players[b.v].alive) {
         b.t = 2.5; const av = w.players.filter(p => p.alive);
-        b.v = av.length ? (av.find(p => p.id === m.killedBy) || av[Math.floor(w.rnd() * av.length)]).id : -1; b.ox = (w.rnd() - 0.5) * 3;
+        b.v = av.length ? (av.find(p => p.id === m.killedBy) || av[Math.floor(w.rnd() * av.length)]).id : -1; b.ox = (w.rnd() - 0.5) * 3; b.tasa = w.rnd() < 0.35;
       }
-      const v = w.players[b.v]; if (v) { tx = v.x + b.ox; ty = v.y + 0.2; bas = Math.hypot(tx - m.x, ty - m.y) < 1 && !!UTM.hedef(w, m); }
+      const v = w.players[b.v]; if (v) { tx = v.x + b.ox; ty = v.y + 0.2; const p = b.tasa && w.pieces.find(p => p && p.y > 2 && p.y < v.y - 4 && Math.abs(p.x + 1.5 - v.x) < 4); if (p) { tx = p.x + 1.5; ty = p.y - 0.5; }   // bazen kurbanın üstüne inen taşa takar
+        bas = Math.hypot(tx - m.x, ty - m.y) < 1 && !!UTM.hedef(w, m); }
     } else {
       let bd = 1e9; for (const it of w.items) { const d = Math.hypot(it.x - m.x, it.y - m.y) - (TUR[it.kind] === "kalp" ? 14 : 0); if (d < bd) { bd = d; tx = it.x; ty = it.y; } }
       bas = Math.hypot(tx - m.x, ty - m.y) < 0.9;

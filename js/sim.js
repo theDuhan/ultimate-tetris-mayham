@@ -69,6 +69,17 @@
     return w.bag[g].pop();
   }
   const trapAt = (w, cx, cy) => { for (const t of w.traps) if (t.cx === cx && t.cy === cy) return t; return null; };
+  // Tuzağın o anki yeri. t.tp doluysa inen taşın t.h numaralı karesine takılıdır; yönü taşa göre tutulur ki taş dönünce tuzak da dönsün.
+  function tuzakYeri(w, t) {
+    if (!t.tp) return { x: t.cx, y: t.cy - w.off[t.cy], dir: t.dir, p: null };
+    const p = w.pieces.find(q => q && q.id === t.tp); if (!p) return null;
+    const c = cells(p)[t.h]; return { x: p.x + c[0], y: p.y + c[1], dir: (t.dir + p.rot) & 3, p };
+  }
+  const tasTuzagi = (w, p, h) => w.traps.find(t => t.tp === p.id && t.h === h) || null;
+  function temasTuzagi(w, x, y, j, p) { // eachSolid'in bulduğu karedeki tuzak: duran blokta (j) ya da inen taşta (p)
+    if (!p) return j >= 0 ? trapAt(w, x, j) : null;
+    return w.traps.find(t => t.tp === p.id && p.x + cells(p)[t.h][0] === x && Math.abs(p.y + cells(p)[t.h][1] - y) < EPS) || null;
+  }
   const inZone = (w, x, y) => { for (const z of w.zones) if (Math.abs(x - z.x) <= C.MAYIN_YARICAP && Math.abs(y - z.y) <= C.MAYIN_YARICAP) return z; return null; };
 
   // ---------- Çarpışma ----------
@@ -219,6 +230,9 @@
   function lock(w, g) {
     const p = w.pieces[g], id = ++w.pidc;
     for (const c of cells(p)) { const i = (p.y + c[1]) * w.W + p.x + c[0]; w.grid[i] = p.type; w.pid[i] = id; }
+    const otur = t => { const c = cells(p)[t.h]; t.cx = p.x + c[0]; t.cy = p.y + c[1]; t.dir = (t.dir + p.rot) & 3; t.pid = id; t.tp = 0; };   // taştaki tuzaklar artık bloğun tuzağı
+    for (const t of w.traps) if (t.tp === p.id) otur(t);
+    for (const m of w.players) { if (m.aim && m.aim.tp === p.id) otur(m.aim); if (m.tgt && m.tgt.tp === p.id) m.tgt = null; }
     w.pieces[g] = null; w.wait[g] = C.YENI_TAS_BEKLEME; w.lastGod = p.god;
     grid(w);
     ev(w, "otur", { x: p.x, y: p.y, c: p.type, r: p.rot });
@@ -264,8 +278,8 @@
       d--;
     }
     w.grid = ng; w.pid = np; w.off = no; w.falling = true;
-    w.traps = w.traps.filter(t => { if (map[t.cy] === undefined) return false; t.cy = map[t.cy]; return true; });
-    for (const m of w.players) if (m.aim) { if (map[m.aim.cy] === undefined) m.aim = null; else m.aim.cy = map[m.aim.cy]; }
+    w.traps = w.traps.filter(t => { if (t.tp) return true; if (map[t.cy] === undefined) return false; t.cy = map[t.cy]; return true; });
+    for (const m of w.players) if (m.aim && !m.aim.tp) { if (map[m.aim.cy] === undefined) m.aim = null; else m.aim.cy = map[m.aim.cy]; }
     grid(w);
     for (const p of w.pieces) if (p) for (let k = 0; k < rows.length && !fits(w, p, p.x, p.y, p.rot, true); k++) p.y += 1;
   }
@@ -324,11 +338,11 @@
     let ny = m.y + dy, g = false, ice = false, best = 0;
     if (ny - HH < 0) { ny = HH; m.vy = Math.max(0, m.vy); }
     if (ny + HH >= w.H) { ny = w.H - HH; g = true; }
-    eachSolid(w, m.x - HW + 0.01, ny - HH, m.x + HW - 0.01, ny + HH, (x, y, j) => {
+    eachSolid(w, m.x - HW + 0.01, ny - HH, m.x + HW - 0.01, ny + HH, (x, y, j, p) => {
       if (dy > 0 && m.y + HH <= y + 0.35) {
         const t = y - HH, ov = Math.min(m.x + HW, x + 1) - Math.max(m.x - HW, x);
         if (t < ny - EPS || (!g && t <= ny + EPS)) { ny = Math.min(ny, t); g = true; best = 0; }
-        if (Math.abs(ny - t) < EPS && ov > best) { best = ov; const tr = j >= 0 && trapAt(w, x, j); ice = !!tr && tr.kind === "buz" && tr.age >= C.KURULMA; if (ice) m.iceBy = tr.o; }
+        if (Math.abs(ny - t) < EPS && ov > best) { best = ov; const tr = temasTuzagi(w, x, y, j, p); ice = !!tr && tr.kind === "buz" && tr.age >= C.KURULMA; if (ice) m.iceBy = tr.o; }
       } else if (dy < 0 && m.y - HH >= y + 0.65) { ny = Math.max(ny, y + 1 + HH); m.vy = Math.max(0, m.vy); }
     });
     m.y = ny;
@@ -337,8 +351,8 @@
   }
   function wallSide(w, m) { // -1 sol, 1 sağ, 0 yok; buz tutunmayı engeller
     let L = m.x - HW < 0.06 ? 1 : 0, R = m.x + HW > w.W - 0.06 ? 1 : 0;
-    eachSolid(w, m.x - HW - 0.07, m.y - HH + 0.12, m.x + HW + 0.07, m.y + HH - 0.12, (x, y, j) => {
-      const tr = j >= 0 && trapAt(w, x, j), buz = tr && tr.kind === "buz" && tr.age >= C.KURULMA;
+    eachSolid(w, m.x - HW - 0.07, m.y - HH + 0.12, m.x + HW + 0.07, m.y + HH - 0.12, (x, y, j, p) => {
+      const tr = temasTuzagi(w, x, y, j, p), buz = tr && tr.kind === "buz" && tr.age >= C.KURULMA;
       if (buz) effect(w, m, tr.o);
       const v = buz ? 2 : 1;
       if (x + 0.5 < m.x) L = Math.max(L, v); else R = Math.max(R, v);
@@ -436,23 +450,34 @@
 
   // ---------- Hayalet ----------
   function acik(w, cx, cy, d) { const a = cx + DX[d], b = cy + DY[d]; return a >= 0 && a < w.W && b >= 0 && b < w.H && !w.grid[b * w.W + a]; }
-  function hedef(w, m) { // elindeki tuzak için menzildeki en yakın uygun blok
+  function onuAcik(w, q, d) { // tuzağın (q: tuzakYeri) d yönündeki komşu karesi boş mu
+    if (!q.p) return acik(w, q.x, Math.round(q.y), d);
+    const a = q.x + DX[d], b = q.y + DY[d];
+    if (a < 0 || a >= w.W || b < 0 || b + 1 > w.H + EPS || cells(q.p).some(c => q.p.x + c[0] === a && Math.abs(q.p.y + c[1] - b) < EPS)) return false;
+    return !w.grid[Math.floor(b + EPS) * w.W + a] && !w.grid[Math.ceil(b - EPS) * w.W + a];
+  }
+  function hedef(w, m) { // elindeki tuzak için menzildeki en yakın uygun kare: duran bir blok ya da inen taş
     const tur = TUR[m.carry], r = C.KOYMA_MENZIL; let best = null, bd = r;
-    if (w.falling) return null;
-    for (let cy = Math.max(0, Math.floor(m.y - r)); cy <= Math.min(w.H - 1, Math.floor(m.y + r)); cy++)
+    if (!w.falling) for (let cy = Math.max(0, Math.floor(m.y - r)); cy <= Math.min(w.H - 1, Math.floor(m.y + r)); cy++)
       for (let cx = Math.max(0, Math.floor(m.x - r)); cx <= Math.min(w.W - 1, Math.floor(m.x + r)); cx++) {
         const i = cy * w.W + cx; if (!w.grid[i]) continue;
         const d = Math.hypot(cx + 0.5 - m.x, cy + 0.5 - m.y); if (d >= bd) continue;
         if (w.clear && w.clear.rows.includes(cy)) continue;
         if (trapAt(w, cx, cy)) continue;                           // her karede en çok 1 tuzak
         if (tur === "mayin" && !acik(w, cx, cy, 0)) continue;      // mayının üstü boş olmalı
-        best = { cx, cy, dir: 0 }; bd = d;
+        best = { cx, cy, dir: 0, tp: 0 }; bd = d;
       }
-    if (best && tur !== "mayin") {
-      let s = -9;
-      for (let d = 0; d < 4; d++) if (acik(w, best.cx, best.cy, d)) {
-        const v = (m.x - best.cx - 0.5) * DX[d] + (m.y - best.cy - 0.5) * DY[d]; if (v > s) { s = v; best.dir = d; }
+    for (const p of w.pieces) if (p) cells(p).forEach((c, h) => {
+      const d = Math.hypot(p.x + c[0] + 0.5 - m.x, p.y + c[1] + 0.5 - m.y); if (d >= bd || tasTuzagi(w, p, h)) return;
+      const y = { cx: -1, cy: -1, dir: 0, tp: p.id, h }; if (tur === "mayin" && !onuAcik(w, tuzakYeri(w, y), 0)) return;
+      best = y; bd = d;
+    });
+    if (best) {
+      const q = tuzakYeri(w, best); let s = -9, yon = 0;
+      if (tur !== "mayin") for (let d = 0; d < 4; d++) if (onuAcik(w, q, d)) {
+        const v = (m.x - q.x - 0.5) * DX[d] + (m.y - q.y - 0.5) * DY[d]; if (v > s) { s = v; yon = d; }
       }
+      best.dir = q.p ? (yon - q.p.rot) & 3 : yon;
     }
     return best;
   }
@@ -475,13 +500,14 @@
         } else { m.aim = hedef(w, m); if (!m.aim) ev(w, "olmaz", { p: m.id }); }
       }
       if (m.aim) {
-        const i = m.aim.cy * w.W + m.aim.cx;
-        if (!w.grid[i] || trapAt(w, m.aim.cx, m.aim.cy) || (w.clear && w.clear.rows.includes(m.aim.cy))) m.aim = null;
+        const a = m.aim, i = a.cy * w.W + a.cx, q = tuzakYeri(w, a);
+        if (a.tp ? !q || tasTuzagi(w, q.p, a.h) : !w.grid[i] || trapAt(w, a.cx, a.cy) || (w.clear && w.clear.rows.includes(a.cy))) m.aim = null;
         else {
-          if (UTM.TUZAK[TUR[m.carry]].yonlu) m.aim.dir = mask & T.YUKARI ? 0 : mask & T.SAG ? 1 : mask & T.ASAGI ? 2 : mask & T.SOL ? 3 : m.aim.dir;
+          const d = mask & T.YUKARI ? 0 : mask & T.SAG ? 1 : mask & T.ASAGI ? 2 : mask & T.SOL ? 3 : -1;
+          if (d >= 0 && UTM.TUZAK[TUR[m.carry]].yonlu) a.dir = a.tp ? (d - q.p.rot) & 3 : d;
           if (!(mask & T.BOSLUK)) {
-            w.traps.push({ id: w.idc++, kind: TUR[m.carry], cx: m.aim.cx, cy: m.aim.cy, dir: m.aim.dir, o: m.id, age: 0, cd: 0.4, pid: w.pid[i] });
-            ev(w, "koy", { p: m.id, x: m.aim.cx, y: m.aim.cy });
+            w.traps.push({ id: w.idc++, kind: TUR[m.carry], cx: a.cx, cy: a.cy, dir: a.dir, o: m.id, age: 0, cd: 0.4, pid: a.tp ? 0 : w.pid[i], tp: a.tp || 0, h: a.h || 0 });
+            ev(w, "koy", { p: m.id, x: +q.x.toFixed(2), y: +q.y.toFixed(2), g: q.p ? q.p.god : -1 });   // g: tuzak bu GOD'un inen taşına takıldı
             m.carry = -1; m.aim = null;
           }
         }
@@ -490,6 +516,7 @@
     }
     const dx = m.aim ? 0 : (mask & T.SAG ? 1 : 0) - (mask & T.SOL ? 1 : 0), dy = m.aim ? 0 : (mask & T.ASAGI ? 1 : 0) - (mask & T.YUKARI ? 1 : 0);
     const n = dx && dy ? Math.SQRT1_2 : 1;
+    if (m.aim && m.aim.tp) { const q = tuzakYeri(w, m.aim); if (q) { if (m.aim.lx !== undefined) { m.x += q.x - m.aim.lx; m.y += q.y - m.aim.ly; } m.aim.lx = q.x; m.aim.ly = q.y; } }   // yer seçerken taşla birlikte iner
     m.vx = yakl(m.vx, dx * n * C.HAYALET_HIZ, 60 * dt); m.vy = yakl(m.vy, dy * n * C.HAYALET_HIZ, 60 * dt);
     if (dx) m.face = dx;
     m.x = Math.min(w.W + C.KENAR - 0.5, Math.max(-C.KENAR + 0.5, m.x + m.vx * dt));
@@ -516,25 +543,26 @@
   const kutuda = (m, l, t, r, b) => m.x + HW > l && m.x - HW < r && m.y + HH > t && m.y - HH < b;
   function trapsStep(w, dt0) {
     for (const t of w.traps.slice()) {
-      const x = t.cx, y = t.cy - w.off[t.cy], dt = inZone(w, x + 0.5, y + 0.5) ? dt0 * C.MAYIN_HIZ : dt0;
+      const q = tuzakYeri(w, t); if (!q) continue;
+      const x = q.x, y = +q.y.toFixed(3), dt = inZone(w, x + 0.5, y + 0.5) ? dt0 * C.MAYIN_HIZ : dt0;
       t.age += dt; if (t.age < C.KURULMA) continue;
       if (t.kind === "arbalet") {
         if ((t.cd -= dt) > 0) continue;
         t.cd = C.ARBALET_ARALIK;
-        if (!acik(w, t.cx, t.cy, t.dir)) continue;
-        w.arrows.push({ id: w.idc++, x: x + 0.5 + DX[t.dir] * 0.6, y: y + 0.5 + DY[t.dir] * 0.6, dir: t.dir, o: t.o });
+        if (!onuAcik(w, q, q.dir)) continue;
+        w.arrows.push({ id: w.idc++, x: x + 0.5 + DX[q.dir] * 0.6, y: y + 0.5 + DY[q.dir] * 0.6, dir: q.dir, o: t.o });
         ev(w, "ok", { x, y });
       } else if (t.kind === "bomba") {
         if ((t.cd -= dt) > 0) continue;
         t.cd = C.BOMBA_ARALIK;
-        if (!acik(w, t.cx, t.cy, t.dir)) continue;
-        const d = t.dir, v = C.BOMBA_HIZ; t.yan = -(t.yan || 1);      // yukarı bakan bir sağa bir sola atar
+        if (!onuAcik(w, q, q.dir)) continue;
+        const d = q.dir, v = C.BOMBA_HIZ; t.yan = -(t.yan || 1);      // yukarı bakan bir sağa bir sola atar
         w.bombs.push({ id: w.idc++, x: x + 0.5 + DX[d] * 0.8, y: y + 0.5 + DY[d] * 0.8, vx: d & 1 ? DX[d] * v : t.yan * v * 0.5, vy: d === 2 ? 0 : d === 0 ? -v * 1.7 : -v * 0.6, f: C.BOMBA_FITIL, o: t.o });
         ev(w, "at", { x, y });
       } else if (t.kind === "yumruk") {
         if (t.cd > 0) { t.cd -= dt; continue; }
-        if (!acik(w, t.cx, t.cy, t.dir)) continue;
-        const d = t.dir, r = C.YUMRUK_MENZIL, l = x + (d === 1 ? 1 : d === 3 ? -r : 0.1), tt = y + (d === 2 ? 1 : d === 0 ? -r : 0.1);
+        if (!onuAcik(w, q, q.dir)) continue;
+        const d = q.dir, r = C.YUMRUK_MENZIL, l = x + (d === 1 ? 1 : d === 3 ? -r : 0.1), tt = y + (d === 2 ? 1 : d === 0 ? -r : 0.1);
         const hit = canli(w).filter(m => kutuda(m, l, tt, l + (d & 1 ? r : 0.8), tt + (d & 1 ? 0.8 : r)));
         if (!hit.length) continue;
         t.cd = C.YUMRUK_ARALIK; ev(w, "yumruk", { t: t.id, x, y, d });
@@ -545,7 +573,7 @@
       } else if (t.kind === "sicak") {
         if (t.age > C.KURULMA + C.SICAK_UYARI + C.SICAK_SURE) { w.traps.splice(w.traps.indexOf(t), 1); ev(w, "sondu", { x, y }); continue; }
         if (t.age > C.KURULMA + C.SICAK_UYARI) for (const m of canli(w)) if (kutuda(m, x - 0.05, y - 0.05, x + 1.05, y + 1.05)) kill(w, m, "sicak", t.o, -1);
-      } else if (t.kind === "mayin" && t.cy > 0 && w.grid[(t.cy - 1) * w.W + t.cx]) {
+      } else if (t.kind === "mayin" && !t.tp && t.cy > 0 && w.grid[(t.cy - 1) * w.W + t.cx]) {
         w.traps.splice(w.traps.indexOf(t), 1);
         w.zones.push({ id: w.idc++, x: t.cx + 0.5, y: t.cy + 0.5, t: C.MAYIN_SURE, o: t.o });
         ev(w, "mayin", { x: t.cx + 0.5, y: t.cy + 0.5 });
@@ -654,11 +682,12 @@
 
   // ---------- Ağ paketi ----------
   const r2 = v => Math.round(v * 100), r3 = v => Math.round(v * 1000);
+  const yerPaket = t => (t.tp ? [t.cx, t.cy, t.dir, t.tp, t.h] : [t.cx, t.cy, t.dir]), yerAc = a => ({ cx: a[0], cy: a[1], dir: a[2], tp: a[3] || 0, h: a[4] || 0 });
   function pack(w, yavas, izgara) {
     const s = {
       k: w.tick, h: w.phase === "geri" ? 0 : w.phase === "oyun" ? 1 : 2, z: w.phase === "geri" ? r2(w.geri) : r2(w.time),
       p: w.players.map(m => m.god ? 0 : [(m.alive ? 1 : 0) | (m.ground ? 2 : 0) | (m.canRevive ? 4 : 0) | (m.face > 0 ? 8 : 0) | (m.stun > 0 ? 16 : 0) | (m.sui > 0 ? 32 : 0) | (m.launch > 0 || m.noctl ? 64 : 0) | (m.wall ? 128 : 0),
-        r2(m.x), r2(m.y), Math.round(m.vx * 10), Math.round(m.vy * 10), m.carry, Math.round(m.air * 10), Math.round(m.kan * 20)].concat(m.aim ? [m.aim.cx, m.aim.cy, m.aim.dir] : [])),
+        r2(m.x), r2(m.y), Math.round(m.vx * 10), Math.round(m.vy * 10), m.carry, Math.round(m.air * 10), Math.round(m.kan * 20)].concat(m.aim ? yerPaket(m.aim) : [])),
       t: w.pieces.map(p => p ? [p.id, p.type, p.rot, p.x, r3(p.y), p.soft ? 1 : 0, r3(p.vx), r3(p.fx), p.bek, r3(p.ara)] : 0),
       o: w.arrows.map(a => [a.id, r2(a.x), r2(a.y), a.dir, a.o])
     };
@@ -670,7 +699,7 @@
       s.y = {
         s: w.players.map(m => [Math.floor(m.score), m.kills, m.assists, m.killedBy, m.lines, m.assistTop, m.bot ? 1 : 0]), n: w.next,
         i: w.items.map(i => [i.id, i.kind, r2(i.x), r2(i.y)]),
-        t: w.traps.map(t => [t.id, TUR.indexOf(t.kind), t.cx, t.cy, t.dir, t.o, r2(t.age)]),
+        t: w.traps.map(t => [t.id, TUR.indexOf(t.kind), t.o, r2(t.age)].concat(yerPaket(t))),
         b: w.zones.map(z => [z.id, r2(z.x), r2(z.y), r2(z.t), z.o])
       };
       if (w.sonuc) s.y.r = w.sonuc;
@@ -679,7 +708,7 @@
     return s;
   }
   function packMe(m) { // kendi karakterinin tahmin için gereken tam durumu
-    return [r3(m.x), r3(m.y), r3(m.vx), r3(m.vy), m.lastWall, r3(m.coyote), r3(m.jbuf), r3(m.lock), r3(m.stun), r3(m.launch), m.noctl ? 1 : 0, m.jumping ? 1 : 0, m.prev, r3(m.sui), m.ice ? 1 : 0, r3(m.kan), m.kanOk ? 1 : 0, r3(Math.max(0, m.blokT)), m.tgt ? [m.tgt.cx, m.tgt.cy, m.tgt.dir] : 0];
+    return [r3(m.x), r3(m.y), r3(m.vx), r3(m.vy), m.lastWall, r3(m.coyote), r3(m.jbuf), r3(m.lock), r3(m.stun), r3(m.launch), m.noctl ? 1 : 0, m.jumping ? 1 : 0, m.prev, r3(m.sui), m.ice ? 1 : 0, r3(m.kan), m.kanOk ? 1 : 0, r3(Math.max(0, m.blokT)), m.tgt ? yerPaket(m.tgt) : 0];
   }
   function unpack(w, s, me, mine) {
     w.tick = s.k; w.phase = ["geri", "oyun", "son"][s.h]; if (s.h) w.time = s.z / 100; else w.geri = s.z / 100;
@@ -693,12 +722,12 @@
       const m = w.players[i], f = a[0];
       m.alive = !!(f & 1); m.ground = !!(f & 2); m.canRevive = !!(f & 4); m.face = f & 8 ? 1 : -1; m.stunned = !!(f & 16); m.suiing = !!(f & 32); m.flying = !!(f & 64); m.wall = f & 128 ? 1 : 0;
       m.x = a[1] / 100; m.y = a[2] / 100; m.vx = a[3] / 10; m.vy = a[4] / 10; m.carry = a[5]; m.air = a[6] / 10;
-      m.aim = a.length > 8 ? { cx: a[8], cy: a[9], dir: a[10] } : null; if (i !== me) m.kan = a[7] / 20;
+      m.aim = a.length > 8 ? yerAc(a.slice(8)) : null; if (i !== me) m.kan = a[7] / 20;
       if (i !== me) { m.stun = f & 16 ? 1 : 0; m.sui = f & 32 ? Math.min(C.INTIHAR, (m.sui || 0) + 0.05) : 0; m.launch = 0; m.noctl = !!(f & 64); }
     });
     if (mine) {
       const m = w.players[me], a = mine;
-      Object.assign(m, { x: a[0] / 1000, y: a[1] / 1000, vx: a[2] / 1000, vy: a[3] / 1000, lastWall: a[4], coyote: a[5] / 1000, jbuf: a[6] / 1000, lock: a[7] / 1000, stun: a[8] / 1000, launch: a[9] / 1000, noctl: !!a[10], jumping: !!a[11], prev: a[12], sui: a[13] / 1000, ice: !!a[14], kan: a[15] / 1000, kanOk: !!a[16], blokT: a[17] / 1000, tgt: a[18] ? { cx: a[18][0], cy: a[18][1], dir: a[18][2] } : null });
+      Object.assign(m, { x: a[0] / 1000, y: a[1] / 1000, vx: a[2] / 1000, vy: a[3] / 1000, lastWall: a[4], coyote: a[5] / 1000, jbuf: a[6] / 1000, lock: a[7] / 1000, stun: a[8] / 1000, launch: a[9] / 1000, noctl: !!a[10], jumping: !!a[11], prev: a[12], sui: a[13] / 1000, ice: !!a[14], kan: a[15] / 1000, kanOk: !!a[16], blokT: a[17] / 1000, tgt: a[18] ? yerAc(a[18]) : null });
     }
     w.pieces = s.t.map((a, g) => a ? { id: a[0], type: a[1], rot: a[2], x: a[3], y: a[4] / 1000, soft: !!a[5], vx: a[6] / 1000, fx: a[7] / 1000, bek: a[8], ara: a[9] / 1000, god: w.gods[g] } : null);
     w.arrows = s.o.map(a => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, dir: a[3], o: a[4] }));
@@ -706,11 +735,11 @@
       s.y.s.forEach((a, i) => { const m = w.players[i]; m.score = a[0]; m.kills = a[1]; m.assists = a[2]; m.killedBy = a[3]; m.lines = a[4]; m.assistTop = a[5]; m.bot = !!a[6]; });
       w.next = s.y.n;
       w.items = s.y.i.map(a => ({ id: a[0], kind: a[1], x: a[2] / 100, y: a[3] / 100 }));
-      w.traps = s.y.t.map(a => ({ id: a[0], kind: TUR[a[1]], cx: a[2], cy: a[3], dir: a[4], o: a[5], age: a[6] / 100, pid: 0 }));
+      w.traps = s.y.t.map(a => ({ id: a[0], kind: TUR[a[1]], o: a[2], age: a[3] / 100, pid: 0, ...yerAc(a.slice(4)) }));
       w.zones = s.y.b.map(a => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, t: a[3] / 100, o: a[4] }));
       if (s.y.r) w.sonuc = s.y.r;
     }
   }
 
-  Object.assign(UTM, { yeniDunya, step, clientStep, pack, packMe, unpack, inZone, trapAt, minyonBos: free, DX, DY, kill, HW, HH });
+  Object.assign(UTM, { yeniDunya, step, clientStep, pack, packMe, unpack, inZone, trapAt, tuzakYeri, minyonBos: free, DX, DY, kill, HW, HH });
 })();

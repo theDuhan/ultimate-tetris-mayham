@@ -156,7 +156,7 @@
     const kare = mac.sayac / 3;
     if (w.gv !== mac.gvSon) { mac.gvSon = w.gv; mac.gvK = 3; }
     const izgara = mac.gvK > 0 || kare % 40 === 0; if (mac.gvK > 0) mac.gvK--;
-    const imza = w.traps.length + "," + w.items.length + "," + w.zones.length + "," + w.phase, yavas = imza !== mac.imza || kare % 4 === 0; mac.imza = imza;
+    const imza = w.traps.length + "," + w.traps.filter(t => t.tp).length + "," + w.items.length + "," + w.zones.length + "," + w.phase, yavas = imza !== mac.imza || kare % 4 === 0; mac.imza = imza;
     const ortak = JSON.stringify(UTM.pack(w, yavas, izgara)), ev = JSON.stringify(w.ev.filter(e => e.t > w.tick - 30));
     mac.k.forEach((id, i) => {
       if (id === "ben" || id === "bot") return; if (S.oda.dolu(id) > 200000) return;
@@ -302,7 +302,7 @@
     if (m.canRevive) return [UTM.dirilebilir(w, m) ? "Space: burada diril" : "Dirilme hakkın var: haritada boş bir yere uç", 1];
     if (m.carry >= 0) {
       const t = UTM.TUZAK[UTM.TUR[m.carry]]; if (m.aim) return [t.yonlu ? "WASD ile yönünü seç, Space'i bırakınca kurulur" : "Space'i bırakınca kurulur", 1];
-      return [m.tgt ? "Space'i basılı tut: " + t.ad + " koy" : t.ad + " elinde (" + t.bilgi + "). Bir bloğa yaklaş", !!m.tgt];
+      return [m.tgt ? "Space'i basılı tut: " + t.ad + " koy" : t.ad + " elinde (" + t.bilgi + "). Duran ya da inen bir bloğa yaklaş", !!m.tgt];
     }
     const it = w.items.find(i => Math.hypot(i.x - m.x, i.y - m.y) < C.ALMA_MENZIL); if (it) return UTM.TUR[it.kind] === "kalp" ? ["Space: kalbi al, dirilme hakkı kazan", 1] : ["Space: " + UTM.TUZAK[UTM.TUR[it.kind]].ad + " al", 1];
     return [w.items.some(i => UTM.TUR[i.kind] === "kalp") ? "Kenarda kalp var! Onu alan dirilir" : "Hayaletsin. Kenardaki tuzaklardan birine uç", 0];

@@ -99,10 +99,10 @@
   function godCiz(c, w, g, t, dt) { // kalem taşı çizer, sonra yukarıda onu izler
     const p = w.pieces[g], god = w.players[w.gods[g]], serit = w.W / w.gods.length, k = .0112 * sinir(serit / 7, .62, 1), b = R.bak[g] = R.bak[g] || { x: serit * (g + .5), y: -.3, ex: 0, ey: 1, a: 0, v: 0, son: 0 };
     const orta = p ? p.x + UTM.KUTU(p.type) / 2 : serit * (g + .5), yeni = p && p.y < 1.4, hx = sinir(orta, .5, w.W - .3), hy = p ? (yeni ? .28 : p.soft ? .18 : -.22) : -.5, f = 1 - Math.exp(-dt * 13), x0 = b.x;
-    b.x += (hx - b.x) * f; b.y += (hy - b.y) * f; b.v += ((b.x - x0) / Math.max(.004, dt) - b.v) * (1 - Math.exp(-dt * 10)); b.a += ((p && p.soft ? 1 : 0) - b.a) * f; b.gul = Math.max(0, (b.gul || 0) - dt);
+    b.x += (hx - b.x) * f; b.y += (hy - b.y) * f; b.v += ((b.x - x0) / Math.max(.004, dt) - b.v) * (1 - Math.exp(-dt * 10)); b.sas = Math.max(0, (b.sas || 0) - dt); b.a += ((b.sas > 0 ? -1.6 : p && p.soft ? 1 : 0) - b.a) * f; b.gul = Math.max(0, (b.gul || 0) - dt);
     b.ex += (sinir((orta - b.x) / 2 + b.v * .12, -1, 1) - b.ex) * f; b.ey += ((p ? Math.min(1, .3 + p.y / 7) : .2) - b.ey) * f;
     const hal = b.gul > 0 ? "gul" : p && p.soft ? "kizgin" : "dur", ciz = yeni && !az ? Math.sin(t * 34) * .05 : 0;
-    c.save(); c.translate(b.x + ciz, b.y + Math.abs(ciz) * .8 + (hal === "gul" ? Math.sin(t * 26) * .07 : Math.sin(t * 2.2 + g) * .04)); c.rotate(.24 + sinir(b.v * .02, -.22, .22)); c.scale(k, k); c.drawImage(kalemResmi(Z.renk(god.ch), hal), -75, -362, 150, 380); gozBebek(c, b.ex, b.ey, hal, b.a); c.restore();
+    c.save(); c.translate(b.x + ciz, b.y + Math.abs(ciz) * .8 + (hal === "gul" || b.sas > .4 ? Math.sin(t * 26) * .07 : Math.sin(t * 2.2 + g) * .04)); c.rotate(.24 + sinir(b.v * .02, -.22, .22)); c.scale(k, k); c.drawImage(kalemResmi(Z.renk(god.ch), hal), -75, -362, 150, 380); gozBebek(c, b.ex, b.ey, hal, b.a); c.restore();
   }
 
   // ---------- Efektler ----------
@@ -139,7 +139,7 @@
       case "at": toz(e.x + .5, e.y + .5, 0, .2); break;
       case "patla": sac(e.x, e.y, 20, "#ffd02e", 11, .16, .6); sac(e.x, e.y, 10, INK, 6, .13, .8); R.pat.push({ x: e.x, y: e.y, t: 0, r: C.BOMBA_ALAN, col: "#ff5a2a" }); yaz(e.x, e.y, "BUM!", "#ffffff", 1.15); R.salla = Math.max(R.salla, .4); break;
       case "carp": sac(e.x, e.y, 5, "#ffffff", 4, .07, .35); break;
-      case "koy": sac(e.x + .5, e.y + .5, 8, renk, 4, .09, .4); break;
+      case "koy": sac(e.x + .5, e.y + .5, 8, renk, 4, .09, .4); if (e.g >= 0) { yaz(e.x + .5, e.y - .3, "TAK!", vurgu, .75); const b = R.bak[w.gods.indexOf(e.g)]; if (b) b.sas = .8; } break;
       case "sondu": for (let i = 0; i < 4; i++) toz(e.x + Math.random(), e.y + .1, Math.random() - .5, .14); break;
       case "mayin": for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; P(e.x, e.y, Math.cos(a) * 9, Math.sin(a) * 9, .4, .14, "#38b6ea"); } yaz(e.x, e.y, "TİK TAK!", "#38b6ea", .95); R.salla = Math.max(R.salla, .3); break;
       case "sonsans": R.salla = .3; break;
@@ -175,7 +175,7 @@
     for (let j = 0; j < w.H; j++) { const y = j - w.off[j];
       for (let x = 0; x < W; x++) { const i = j * W + x, v = G[i]; if (!v) continue; let m = 0; for (const [a, b, bit] of YON8) { const x2 = x + a, j2 = j + b; if (x2 < 0 || x2 >= W || j2 < 0 || j2 >= w.H) continue; const k = j2 * W + x2; if (G[k] === v && D[k] === D[i] && w.off[j2] === w.off[j]) m |= bit; } kare(v, m, x, y); }
       if (sil.includes(j)) { c.fillStyle = yan ? "#ffffff" : "#ffd02e"; c.globalAlpha = .82; c.fillRect(0, y, W, 1); c.globalAlpha = 1; c.fillStyle = "#ff3b3b"; const q = 1 - w.clear.t / C.SATIR_SILME; c.beginPath(); c.moveTo(-.4, y + .74); c.lineTo(W * q * 1.3, y + .3); c.lineTo(W * q * 1.3, y + .55); c.lineTo(-.4, y + .8); c.fill(); } }
-    for (const tr of w.traps) tuzakCiz(c, w, tr, t, dt);
+    for (const tr of w.traps) if (!tr.tp) tuzakCiz(c, w, tr, t, dt, tr.cx, tr.cy - w.off[tr.cy], tr.dir);
     // taşlar: yeni taş önce mavi eskizdir, kalem onu boyar
     w.pieces.forEach(p => {
       if (!p) return; const d = R.tas[p.id] = R.tas[p.id] || { x: p.x, yas: 0 }; d.yas += dt; d.x += (p.x - d.x) * (1 - Math.exp(-dt * 38)); if (Math.abs(d.x - p.x) > 3) d.x = p.x;
@@ -183,6 +183,7 @@
       if (p.soft && !az) { c.fillStyle = "#38b6ea"; c.globalAlpha = .7; for (const a of H) if (!H.some(z => z[0] === a[0] && z[1] < a[1])) for (let i = 0; i < 3; i++) { const u = d.x + a[0] + .2 + i * .3, v = y + a[1] - .25, L = .7 + ((t * 6 + i * .37) % 1) * 1.1; c.beginPath(); c.moveTo(u - .06, v); c.lineTo(u + .06, v); c.lineTo(u, v - L); c.fill(); } c.globalAlpha = 1; }
       if (q < 1) { c.save(); c.translate(d.x, y); c.fillStyle = "#ffffff"; c.fill(hat(p.type, p.rot)); c.strokeStyle = "#2f6fb8"; c.lineWidth = .08; c.setLineDash([.24, .14]); c.stroke(hat(p.type, p.rot)); c.setLineDash([]); c.beginPath(); c.moveTo(-1, -1); c.lineTo(5.5 * q + .6, -1); c.lineTo(5.5 * q - .8, 5); c.lineTo(-1, 5); c.clip(); H.forEach((a, i) => kare(p.type, M[i], a[0], a[1])); c.restore(); }
       else H.forEach((a, i) => kare(p.type, M[i], d.x + a[0], y + a[1]));
+      d.y = y; for (const tr of w.traps) if (tr.tp === p.id) tuzakCiz(c, w, tr, t, dt, d.x + H[tr.h][0], y + H[tr.h][1], (tr.dir + p.rot) & 3);   // inen taşa takılı tuzaklar
     });
     for (const id in R.tas) if (!w.pieces.some(p => p && p.id == id)) delete R.tas[id];
     // oklar
@@ -245,13 +246,13 @@
   }
 
   function kart(c, zemin, renk) { c.fillStyle = INK; rr(c, -.49, -.49, .98, .98, .2); c.fill(); c.fillStyle = zemin; rr(c, -.4, -.4, .8, .8, .13); c.fill(); c.lineWidth = .085; c.strokeStyle = renk; rr(c, -.36, -.36, .72, .72, .1); c.stroke(); }
-  function tuzakCiz(c, w, tr, t, dt) {
-    const y = tr.cy - w.off[tr.cy], sahip = w.players[tr.o], renk = KAR[sahip.ch % 12].r, kur = tr.age < C.KURULMA, sicak = tr.kind === "sicak" ? (tr.age > C.KURULMA + C.SICAK_UYARI ? 2 : tr.age > C.KURULMA ? 1 : 0) : 0, yan = Math.sin(t * 25) > 0;
-    c.save(); c.translate(tr.cx + .5, y + .5);
-    if (sicak === 2) { c.fillStyle = "#ff5a2a"; c.strokeStyle = INK; c.lineWidth = .05; c.save(); c.rotate(Math.floor(t * 9) * .4); c.scale(.86, .86); c.fill(PATLAK); c.stroke(PATLAK); c.restore(); if (Math.random() < .3) P(tr.cx + Math.random(), y, 0, -2, .5, .08, "#ffd02e"); }
+  function tuzakCiz(c, w, tr, t, dt, x, y, dir) {
+    const sahip = w.players[tr.o], renk = KAR[sahip.ch % 12].r, kur = tr.age < C.KURULMA, sicak = tr.kind === "sicak" ? (tr.age > C.KURULMA + C.SICAK_UYARI ? 2 : tr.age > C.KURULMA ? 1 : 0) : 0, yan = Math.sin(t * 25) > 0;
+    c.save(); c.translate(x + .5, y + .5);
+    if (sicak === 2) { c.fillStyle = "#ff5a2a"; c.strokeStyle = INK; c.lineWidth = .05; c.save(); c.rotate(Math.floor(t * 9) * .4); c.scale(.86, .86); c.fill(PATLAK); c.stroke(PATLAK); c.restore(); if (Math.random() < .3) P(x + Math.random(), y, 0, -2, .5, .08, "#ffd02e"); }
     kart(c, tr.kind === "buz" ? "#d6f5ff" : sicak === 2 ? "#ffd02e" : sicak === 1 && yan ? "#ffb02e" : KREM, renk === "#ffffff" ? "#9aa6e0" : renk);
     if (tr.kind === "buz") { c.fillStyle = "#ffffff"; c.strokeStyle = INK; c.lineWidth = .05; c.beginPath(); c.moveTo(-.5, -.34); c.lineTo(-.5, -.5); c.lineTo(.5, -.5); c.lineTo(.5, -.32); c.quadraticCurveTo(.36, -.12, .24, -.34); c.quadraticCurveTo(.06, -.08, -.1, -.34); c.quadraticCurveTo(-.3, -.12, -.5, -.34); c.fill(); c.stroke(); }
-    c.save(); if (kur || sicak === 0 && tr.kind === "sicak") c.globalAlpha = .5; if (UTM.TUZAK[tr.kind].yonlu) c.rotate(tr.dir * Math.PI / 2);
+    c.save(); if (kur || sicak === 0 && tr.kind === "sicak") c.globalAlpha = .5; if (UTM.TUZAK[tr.kind].yonlu) c.rotate(dir * Math.PI / 2);
     let u = 0; if (R.yum[tr.id] > 0) { const q = 1 - R.yum[tr.id] / .4; u = q < .25 ? q * 4 : 1 - (q - .25) / .75; R.yum[tr.id] -= dt; }
     if (u > 0) { const L = u * 1.25; c.lineJoin = "round"; for (const [col, lw] of [[INK, .2], ["#ffd02e", .1]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(0, 0); for (let i = 1; i <= 7; i++) c.lineTo(i % 2 ? .16 : -.16, -L * i / 7); c.stroke(); } c.translate(0, -L - .1); simge(c, "yumruk", 1.35); }
     else { if (tr.kind === "bomba") { c.fillStyle = INK; c.beginPath(); c.moveTo(0, -.56); c.lineTo(.15, -.36); c.lineTo(-.15, -.36); c.fill(); } simge(c, tr.kind, .78); }
@@ -260,9 +261,10 @@
     c.drawImage(kafaResmi(sahip.ch), .14, .1, .42, .42); c.restore();   // kimin tuzağı
   }
   function hedefCiz(c, w, h, kind, kilit, renk, t) {
-    c.save(); c.translate(h.cx + .5, h.cy + .5); const b = .58 + (kilit ? 0 : Math.sin(t * 6) * .04); c.lineWidth = .2; c.strokeStyle = INK; rr(c, -b, -b, b * 2, b * 2, .16); c.stroke(); c.lineWidth = .1; c.strokeStyle = "#ffd02e"; c.setLineDash([.3, .16]); c.lineDashOffset = -t * .7; c.stroke(); c.setLineDash([]);
+    const q = UTM.tuzakYeri(w, h); if (!q) return; const d = q.p && R.tas[q.p.id], yx = d ? d.x - q.p.x : 0, yy = d && d.y !== undefined ? d.y - q.p.y : 0;
+    c.save(); c.translate(q.x + yx + .5, q.y + yy + .5); const b = .58 + (kilit ? 0 : Math.sin(t * 6) * .04); c.lineWidth = .2; c.strokeStyle = INK; rr(c, -b, -b, b * 2, b * 2, .16); c.stroke(); c.lineWidth = .1; c.strokeStyle = "#ffd02e"; c.setLineDash([.3, .16]); c.lineDashOffset = -t * .7; c.stroke(); c.setLineDash([]);
     if (kilit) kart(c, "rgba(255,250,240,.94)", renk === "#ffffff" ? "#9aa6e0" : renk);
-    if (UTM.TUZAK[kind].yonlu) { c.rotate(h.dir * Math.PI / 2); if (kilit) simge(c, kind, .8); c.fillStyle = "#ffd02e"; c.strokeStyle = INK; c.lineWidth = .09; c.beginPath(); const q = -.78 - Math.abs(Math.sin(t * 6)) * .1; c.moveTo(0, q - .44); c.lineTo(.34, q); c.lineTo(-.34, q); c.closePath(); c.fill(); c.stroke(); }
+    if (UTM.TUZAK[kind].yonlu) { c.rotate(q.dir * Math.PI / 2); if (kilit) simge(c, kind, .8); c.fillStyle = "#ffd02e"; c.strokeStyle = INK; c.lineWidth = .09; c.beginPath(); const u = -.78 - Math.abs(Math.sin(t * 6)) * .1; c.moveTo(0, u - .44); c.lineTo(.34, u); c.lineTo(-.34, u); c.closePath(); c.fill(); c.stroke(); }
     else if (kilit) simge(c, kind, .8);
     c.restore();
   }
