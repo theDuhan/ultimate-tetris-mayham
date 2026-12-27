@@ -80,7 +80,7 @@ UTM.TUZAK = {
   buz:     { ad: "Buz Zemin", yonlu: false, bilgi: "Kaydırır, walljump'ı engeller" },
   yumruk:  { ad: "Puncholine", yonlu: true, bilgi: "Önüne geleni yumruklar" },
   sicak:   { ad: "Dikkat Sıcak Zemin!", yonlu: false, bilgi: "1 sn uyarır, 4 sn yakar" },
-  mayin:   { ad: "Temporal Kayma Mayını", yonlu: false, bilgi: "Üstüne taş gelince zamanı yavaşlatır" },
+  mayin:   { ad: "Temporal Kayma Mayını", yonlu: false, bilgi: "Konduğu an çevresinde zamanı yavaşlatır" },
   bomba:   { ad: "Bombacı", yonlu: true, bilgi: "Yavaşça bomba atar, fitili bitince çevresi patlar" },
   kalp:    { ad: "Kalp", yonlu: false, bilgi: "Alan hayalet Space ile dirilir" }   // tuzak değil, bloğa konmaz
 };

@@ -80,7 +80,11 @@
     if (!p) return j >= 0 ? trapAt(w, x, j) : null;
     return w.traps.find(t => t.tp === p.id && p.x + cells(p)[t.h][0] === x && Math.abs(p.y + cells(p)[t.h][1] - y) < EPS) || null;
   }
-  const inZone = (w, x, y) => { for (const z of w.zones) if (Math.abs(x - z.x) <= C.MAYIN_YARICAP && Math.abs(y - z.y) <= C.MAYIN_YARICAP) return z; return null; };
+  const inZone = (w, x, y, haric) => { for (const z of w.zones) if (z.o !== haric && Math.abs(x - z.x) <= C.MAYIN_YARICAP && Math.abs(y - z.y) <= C.MAYIN_YARICAP) return z; return null; };
+
+  function alanlar(w) { // inen taşa takılan zaman alanı taşı izler, taş oturunca olduğu yerde kalır
+    for (const z of w.zones) if (z.tp) { const q = tuzakYeri(w, z); if (q) { z.x = q.x + 0.5; z.y = q.y + 0.5; } else z.tp = 0; }
+  }
 
   // ---------- Çarpışma ----------
   function eachSolid(w, l, t, r, b, cb) {
@@ -231,7 +235,7 @@
     const p = w.pieces[g], id = ++w.pidc;
     for (const c of cells(p)) { const i = (p.y + c[1]) * w.W + p.x + c[0]; w.grid[i] = p.type; w.pid[i] = id; }
     const otur = t => { const c = cells(p)[t.h]; t.cx = p.x + c[0]; t.cy = p.y + c[1]; t.dir = (t.dir + p.rot) & 3; t.pid = id; t.tp = 0; };   // taştaki tuzaklar artık bloğun tuzağı
-    for (const t of w.traps) if (t.tp === p.id) otur(t);
+    alanlar(w); for (const t of w.traps) if (t.tp === p.id) otur(t);
     for (const m of w.players) { if (m.aim && m.aim.tp === p.id) otur(m.aim); if (m.tgt && m.tgt.tp === p.id) m.tgt = null; }
     w.pieces[g] = null; w.wait[g] = C.YENI_TAS_BEKLEME; w.lastGod = p.god;
     grid(w);
@@ -464,13 +468,11 @@
         const d = Math.hypot(cx + 0.5 - m.x, cy + 0.5 - m.y); if (d >= bd) continue;
         if (w.clear && w.clear.rows.includes(cy)) continue;
         if (trapAt(w, cx, cy)) continue;                           // her karede en çok 1 tuzak
-        if (tur === "mayin" && !acik(w, cx, cy, 0)) continue;      // mayının üstü boş olmalı
         best = { cx, cy, dir: 0, tp: 0 }; bd = d;
       }
     for (const p of w.pieces) if (p) cells(p).forEach((c, h) => {
       const d = Math.hypot(p.x + c[0] + 0.5 - m.x, p.y + c[1] + 0.5 - m.y); if (d >= bd || tasTuzagi(w, p, h)) return;
-      const y = { cx: -1, cy: -1, dir: 0, tp: p.id, h }; if (tur === "mayin" && !onuAcik(w, tuzakYeri(w, y), 0)) return;
-      best = y; bd = d;
+      best = { cx: -1, cy: -1, dir: 0, tp: p.id, h }; bd = d;
     });
     if (best) {
       const q = tuzakYeri(w, best); let s = -9, yon = 0;
@@ -486,7 +488,7 @@
   UTM.dirilebilir = dirilebilir;
 
   function ghostStep(w, m, mask, dt) {
-    if (inZone(w, m.x, m.y)) dt *= C.MAYIN_HIZ;
+    if (inZone(w, m.x, m.y, m.id)) dt *= C.MAYIN_HIZ;                // hayaleti kendi mayını yavaşlatmaz
     const press = mask & ~m.prev; m.prev = mask;
     if (w.auth && w.phase === "oyun") {
       if (press & T.BOSLUK) {
@@ -506,8 +508,14 @@
           const d = mask & T.YUKARI ? 0 : mask & T.SAG ? 1 : mask & T.ASAGI ? 2 : mask & T.SOL ? 3 : -1;
           if (d >= 0 && UTM.TUZAK[TUR[m.carry]].yonlu) a.dir = a.tp ? (d - q.p.rot) & 3 : d;
           if (!(mask & T.BOSLUK)) {
-            w.traps.push({ id: w.idc++, kind: TUR[m.carry], cx: a.cx, cy: a.cy, dir: a.dir, o: m.id, age: 0, cd: 0.4, pid: a.tp ? 0 : w.pid[i], tp: a.tp || 0, h: a.h || 0 });
-            ev(w, "koy", { p: m.id, x: +q.x.toFixed(2), y: +q.y.toFixed(2), g: q.p ? q.p.god : -1 });   // g: tuzak bu GOD'un inen taşına takıldı
+            const yer = { p: m.id, x: +q.x.toFixed(2), y: +q.y.toFixed(2), g: q.p ? q.p.god : -1 };   // g: bu GOD'un inen taşına takıldı
+            if (TUR[m.carry] === "mayin") { // mayın beklemez: konduğu an çevresinde zaman yavaşlar
+              w.zones.push({ id: w.idc++, x: q.x + 0.5, y: q.y + 0.5, t: C.MAYIN_SURE, o: m.id, tp: a.tp || 0, h: a.h || 0 });
+              ev(w, "mayin", Object.assign(yer, { x: yer.x + 0.5, y: yer.y + 0.5 }));
+            } else {
+              w.traps.push({ id: w.idc++, kind: TUR[m.carry], cx: a.cx, cy: a.cy, dir: a.dir, o: m.id, age: 0, cd: 0.4, pid: a.tp ? 0 : w.pid[i], tp: a.tp || 0, h: a.h || 0 });
+              ev(w, "koy", yer);
+            }
             m.carry = -1; m.aim = null;
           }
         }
@@ -573,10 +581,6 @@
       } else if (t.kind === "sicak") {
         if (t.age > C.KURULMA + C.SICAK_UYARI + C.SICAK_SURE) { w.traps.splice(w.traps.indexOf(t), 1); ev(w, "sondu", { x, y }); continue; }
         if (t.age > C.KURULMA + C.SICAK_UYARI) for (const m of canli(w)) if (kutuda(m, x - 0.05, y - 0.05, x + 1.05, y + 1.05)) kill(w, m, "sicak", t.o, -1);
-      } else if (t.kind === "mayin" && !t.tp && t.cy > 0 && w.grid[(t.cy - 1) * w.W + t.cx]) {
-        w.traps.splice(w.traps.indexOf(t), 1);
-        w.zones.push({ id: w.idc++, x: t.cx + 0.5, y: t.cy + 0.5, t: C.MAYIN_SURE, o: t.o });
-        ev(w, "mayin", { x: t.cx + 0.5, y: t.cy + 0.5 });
       }
     }
     w.zones = w.zones.filter(z => (z.t -= dt0) > 0);
@@ -638,6 +642,7 @@
       for (const mk of mks) { godYatay(w, p, mk, dt); if (mk & T.G_DON) godRotate(w, p, 1); if (mk & T.G_TERS) godRotate(w, p, -1); }
       if (pieceFall(w, p, dt, mks.length ? !!(mks[mks.length - 1] & T.ASAGI) : p.soft)) lock(w, g);
     }
+    alanlar(w);
     if (w.clear && (w.clear.t -= dt) <= 0) removeRows(w);
     rowsFall(w, dt);
     for (const m of w.players) if (!m.god) {
@@ -673,7 +678,7 @@
         }
         pieceFall(w, p, dt, mine ? !!(mask & T.ASAGI) : p.soft);
       }
-      rowsFall(w, dt);
+      alanlar(w); rowsFall(w, dt);
       w.time += dt;
     }
     if (!m || m.god || w.phase === "son") return;
@@ -700,7 +705,7 @@
         s: w.players.map(m => [Math.floor(m.score), m.kills, m.assists, m.killedBy, m.lines, m.assistTop, m.bot ? 1 : 0]), n: w.next,
         i: w.items.map(i => [i.id, i.kind, r2(i.x), r2(i.y)]),
         t: w.traps.map(t => [t.id, TUR.indexOf(t.kind), t.o, r2(t.age)].concat(yerPaket(t))),
-        b: w.zones.map(z => [z.id, r2(z.x), r2(z.y), r2(z.t), z.o])
+        b: w.zones.map(z => [z.id, r2(z.x), r2(z.y), r2(z.t), z.o].concat(z.tp ? [z.tp, z.h] : []))
       };
       if (w.sonuc) s.y.r = w.sonuc;
     }
@@ -736,7 +741,7 @@
       w.next = s.y.n;
       w.items = s.y.i.map(a => ({ id: a[0], kind: a[1], x: a[2] / 100, y: a[3] / 100 }));
       w.traps = s.y.t.map(a => ({ id: a[0], kind: TUR[a[1]], o: a[2], age: a[3] / 100, pid: 0, ...yerAc(a.slice(4)) }));
-      w.zones = s.y.b.map(a => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, t: a[3] / 100, o: a[4] }));
+      w.zones = s.y.b.map(a => ({ id: a[0], x: a[1] / 100, y: a[2] / 100, t: a[3] / 100, o: a[4], tp: a[5] || 0, h: a[6] || 0 }));
       if (s.y.r) w.sonuc = s.y.r;
     }
   }

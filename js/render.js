@@ -141,7 +141,7 @@
       case "carp": sac(e.x, e.y, 5, "#ffffff", 4, .07, .35); break;
       case "koy": sac(e.x + .5, e.y + .5, 8, renk, 4, .09, .4); if (e.g >= 0) { yaz(e.x + .5, e.y - .3, "TAK!", vurgu, .75); const b = R.bak[w.gods.indexOf(e.g)]; if (b) b.sas = .8; } break;
       case "sondu": for (let i = 0; i < 4; i++) toz(e.x + Math.random(), e.y + .1, Math.random() - .5, .14); break;
-      case "mayin": for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; P(e.x, e.y, Math.cos(a) * 9, Math.sin(a) * 9, .4, .14, "#38b6ea"); } yaz(e.x, e.y, "TİK TAK!", "#38b6ea", .95); R.salla = Math.max(R.salla, .3); break;
+      case "mayin": for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; P(e.x, e.y, Math.cos(a) * 9, Math.sin(a) * 9, .4, .14, "#38b6ea"); } yaz(e.x, e.y - .9, "TİK TAK!", "#38b6ea", .95); if (e.g >= 0) { const b = R.bak[w.gods.indexOf(e.g)]; if (b) b.sas = .8; } R.salla = Math.max(R.salla, .3); break;
       case "sonsans": R.salla = .3; break;
     }
   };
@@ -167,7 +167,7 @@
 
     for (const l of R.leke) { c.save(); c.beginPath(); c.rect(0, 0, w.W, w.H); c.clip(); c.translate(l.x, l.y); c.globalAlpha = .42; c.fillStyle = l.col; c.fill(l.yol); c.restore(); }
     // zaman alanları
-    for (const z of w.zones) { const q = Math.min(1, z.t * 2), r = C.MAYIN_YARICAP; c.save(); c.globalAlpha = q; c.translate(z.x, z.y); c.fillStyle = "rgba(56,182,234,.3)"; rr(c, -r, -r, r * 2, r * 2, .5); c.fill(); c.lineWidth = .2; c.strokeStyle = INK; c.stroke(); c.lineWidth = .1; c.strokeStyle = "#38b6ea"; c.setLineDash([.5, .3]); c.lineDashOffset = -t * .4; c.stroke(); c.setLineDash([]); c.lineCap = "round"; c.lineWidth = .16; c.strokeStyle = "rgba(28,79,224,.45)"; c.beginPath(); c.arc(0, 0, r * .7, 0, TAU); for (const [h, u] of [[.5, .55], [.09, .36]]) { c.moveTo(0, 0); c.lineTo(Math.cos(t * h) * r * u, Math.sin(t * h) * r * u); } c.stroke(); c.restore(); }
+    for (const z of w.zones) { const q = Math.min(1, z.t * 2), r = C.MAYIN_YARICAP; c.save(); c.globalAlpha = q; c.translate(...alanYeri(w, z)); c.fillStyle = "rgba(56,182,234,.3)"; rr(c, -r, -r, r * 2, r * 2, .5); c.fill(); c.lineWidth = .2; c.strokeStyle = INK; c.stroke(); c.lineWidth = .1; c.strokeStyle = "#38b6ea"; c.setLineDash([.5, .3]); c.lineDashOffset = -t * .4; c.stroke(); c.setLineDash([]); c.lineCap = "round"; c.lineWidth = .16; c.strokeStyle = "rgba(28,79,224,.45)"; c.beginPath(); c.arc(0, 0, r * .7, 0, TAU); for (const [h, u] of [[.5, .55], [.09, .36]]) { c.moveTo(0, 0); c.lineTo(Math.cos(t * h) * r * u, Math.sin(t * h) * r * u); } c.stroke(); c.restore(); }
     // iniş gölgesi
     w.pieces.forEach(p => { if (!p) return; let y = Math.ceil(p.y - 1e-4), k = 0; while (k++ < 40 && UTM.fits(w, p, p.x, y + 1, p.rot, true)) y++; c.save(); c.translate(p.x, y); const h = hat(p.type, p.rot); c.globalAlpha = .34; c.fillStyle = Z.renk(w.players[p.god].ch); if (c.fillStyle === "#ffffff") c.fillStyle = "#b9c2ec"; c.fill(h); c.globalAlpha = .85; c.lineWidth = .09; c.strokeStyle = INK; c.setLineDash([.27, .18]); c.lineDashOffset = -t * .5; c.stroke(h); c.restore(); });
     // ızgara: aynı taşın kareleri tek gövde
@@ -186,6 +186,8 @@
       d.y = y; for (const tr of w.traps) if (tr.tp === p.id) tuzakCiz(c, w, tr, t, dt, d.x + H[tr.h][0], y + H[tr.h][1], (tr.dir + p.rot) & 3);   // inen taşa takılı tuzaklar
     });
     for (const id in R.tas) if (!w.pieces.some(p => p && p.id == id)) delete R.tas[id];
+    // zaman alanının ortasındaki mayın: çevresindeki halka kalan süreyi gösterir
+    for (const z of w.zones) { c.save(); c.globalAlpha = Math.min(1, z.t * 2); c.translate(...alanYeri(w, z)); c.fillStyle = "#ffffff"; c.strokeStyle = INK; c.lineWidth = .24; c.beginPath(); c.arc(0, 0, .5, 0, TAU); c.fill(); c.stroke(); c.lineWidth = .12; c.strokeStyle = "#38b6ea"; c.beginPath(); c.arc(0, 0, .5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, z.t / C.MAYIN_SURE)); c.stroke(); simge(c, "mayin", .84); c.restore(); }
     // oklar
     for (const a of w.arrows) { const x = a.x + UTM.DX[a.dir] * C.OK_HIZ * alpha / 60, y = a.y + UTM.DY[a.dir] * C.OK_HIZ * alpha / 60; c.save(); c.translate(x, y); c.rotate(a.dir * Math.PI / 2); c.lineCap = "round"; c.strokeStyle = "rgba(56,182,234,.7)"; c.lineWidth = .06; c.beginPath(); c.moveTo(-.16, .8); c.lineTo(-.16, 1.35); c.moveTo(.16, .75); c.lineTo(.16, 1.5); c.stroke(); c.strokeStyle = INK; c.lineWidth = .19; c.beginPath(); c.moveTo(0, -.1); c.lineTo(0, .55); c.moveTo(-.13, .68); c.lineTo(0, .5); c.lineTo(.13, .68); c.stroke(); c.strokeStyle = KAR[w.players[a.o].ch % 12].r; c.lineWidth = .085; c.beginPath(); c.moveTo(0, -.1); c.lineTo(0, .55); c.stroke(); c.fillStyle = KREM; c.lineWidth = .07; c.strokeStyle = INK; c.beginPath(); c.moveTo(0, -.36); c.lineTo(.17, .02); c.lineTo(-.17, .02); c.closePath(); c.fill(); c.stroke(); c.restore(); }
     // bombalar
@@ -245,6 +247,7 @@
     const rol = benG ? "HEPSİNİ EZ!" : R.me >= 0 ? "SEN MİNYONSUN: HAYATTA KAL!" : "İZLİYORSUN"; c.font = `${b * .28}px ${YAZI}`; const rw = Math.min(W * .56, c.measureText(rol).width + b * .5); c.save(); c.translate(0, b * .98); c.transform(1, 0, -.2, 1, 0, 0); c.fillStyle = INK; c.fillRect(-rw / 2, -b * .23, rw, b * .46); c.fillStyle = "#ffffff"; c.fillRect(-rw / 2 + b * .05, -b * .18, rw - b * .1, b * .36); c.fillStyle = "#e0213a"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(rol, 0, b * .02, rw - b * .3); c.restore(); c.restore();
   }
 
+  function alanYeri(w, z) { const p = z.tp && w.pieces.find(q => q && q.id === z.tp), d = p && R.tas[p.id]; return d && d.y !== undefined ? [z.x + d.x - p.x, z.y + d.y - p.y] : [z.x, z.y]; }   // taşa takılıysa çizilen taşla aynı yerde
   function kart(c, zemin, renk) { c.fillStyle = INK; rr(c, -.49, -.49, .98, .98, .2); c.fill(); c.fillStyle = zemin; rr(c, -.4, -.4, .8, .8, .13); c.fill(); c.lineWidth = .085; c.strokeStyle = renk; rr(c, -.36, -.36, .72, .72, .1); c.stroke(); }
   function tuzakCiz(c, w, tr, t, dt, x, y, dir) {
     const sahip = w.players[tr.o], renk = KAR[sahip.ch % 12].r, kur = tr.age < C.KURULMA, sicak = tr.kind === "sicak" ? (tr.age > C.KURULMA + C.SICAK_UYARI ? 2 : tr.age > C.KURULMA ? 1 : 0) : 0, yan = Math.sin(t * 25) > 0;

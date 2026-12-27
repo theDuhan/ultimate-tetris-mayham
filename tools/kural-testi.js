@@ -134,8 +134,8 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
 }
 { // mayın
   const w = dunya(4), m = w.players[2]; olur(w, 1); uzak(w, 3); for (let x = 4; x < 6; x++) blok(w, x, 21, 1, 901); U.gridDegisti(w); koy(w, m, 6.5, 21.5);
-  w.traps.push({ id: 1, kind: "mayin", cx: 4, cy: 21, dir: 0, o: 1, age: 2, cd: 0, pid: 901 }); tas(w, 2, 4, 18.8); run(w, [0], 0.6);
-  t("üstüne taş oturunca mayın patlar", w.zones.length === 1 && !w.traps.length); const x0 = m.x; run(w, [0, 0, K.SOL], 0); const z = w.zones[0];
+  const h = w.players[1]; h.alive = false; h.carry = U.TUR.indexOf("mayin"); koy(w, h, 4.5, 20.2); U.step(w, [0, K.BOSLUK], dt); U.step(w, [0, 0], dt);
+  t("mayın duran bloğa konduğu an çalışır", w.zones.length === 1 && !w.traps.length && h.carry < 0); const x0 = m.x; run(w, [0, 0, K.SOL], 0); const z = w.zones[0];
   run(w, i => [0, 0, i % 2 ? 0 : 0], 0.2); koy(w, m, 6.4, 21.57); m.ground = true; run(w, [0, 0, K.SAG], 0.1); t("alanda minyon yavaşlar", m.x - 6.4 < 0.35, (m.x - 6.4).toFixed(2)); run(w, [0], 5); t("alan 5 sn sonra kapanır", !w.zones.length);
 }
 { // bitiş
@@ -192,7 +192,10 @@ const olur = (w, i) => { w.players[i].alive = false; w.players[i].killedBy = -1;
     let ok1 = false; for (let i = 0; i < 90 && !ok1; i++) { U.step(w, [0], dt); ok1 = w.arrows.length > 0; } t("taş inerken arbalet ok atar", ok1 && !!w.pieces[0]);
     const h1 = tr.h; run(w, [K.ASAGI], 8); const c = U.HUCRE[2][0][h1]; t("taş oturunca tuzak bloğun üstünde kalır", !tr.tp && w.grid[tr.cy * w.W + tr.cx] === 2 && tr.cy === w.H - 2 + c[1] && tr.dir === 1); }
   { const { w, p } = kur(1, "sicak", 4, 6), m = w.players[2]; w.traps.push({ id: 7, kind: "sicak", cx: -1, cy: -1, dir: 0, o: 1, age: 2.1, cd: 0, pid: 0, tp: p.id, h: 1 }); koy(w, m, 5.5, 7 - U.HH); run(w, [0], 0.1); t("inen taştaki sıcak zemin yakar, kill hayalete yazılır", !m.alive && w.players[1].kills === 1 && w.players[1].canRevive && !w.players[0].kills); }
-  { const { w, h, p } = kur(3, "mayin", 4, 6); koy(w, h, 5.5, 8.4); U.step(w, [0, K.BOSLUK], dt); const a = h.aim && U.HUCRE[3][0][h.aim.h]; t("mayın taşın üstü açık karesine konur", !!a && !(a[0] === 1 && a[1] === 1)); }
+  { const { w, h, p } = kur(3, "mayin", 4, 6); koy(w, h, 5.5, 8.4); U.step(w, [0, K.BOSLUK], dt); U.step(w, [0, 0], dt); const z = w.zones[0]; t("mayın inen taşta da konduğu an çalışır", !!z && z.tp === p.id && !w.traps.length && z.t > C.MAYIN_SURE - 0.1);
+    const y0 = z.y, p0 = p.y; run(w, [0], 0.5); t("zaman alanı taşla birlikte iner", p.y > p0 + 0.3 && Math.abs(z.y - y0 - (p.y - p0)) < 0.01, (z.y - y0).toFixed(2)); const hx = h.x; run(w, [0, K.SAG], 0.2); t("hayaleti kendi mayını yavaşlatmaz", h.x - hx > 1.2, (h.x - hx).toFixed(2));
+    const s = JSON.parse(JSON.stringify(U.pack(w, true, true))), v = U.yeniDunya({ auth: false, players: w.players.map(q => ({ name: q.name, ch: q.ch })), gods: [0], W: w.W }); U.unpack(v, s, 1, null); t("alan ağdan aynı gider", v.zones[0].tp === p.id && Math.abs(v.zones[0].y - z.y) < 0.02);
+    p.y = 19.5; run(w, [0], 1.2); t("taş oturunca alan olduğu yerde kalır", !z.tp && z.y > 20 && w.zones.length === 1, z.y); }
   { const { w, p } = kur(1, "buz", 4, 6), m = w.players[2]; for (let i = 0; i < 4; i++) w.traps.push({ id: 20 + i, kind: "buz", cx: -1, cy: -1, dir: 0, o: 1, age: 2, cd: 0, pid: 0, tp: p.id, h: i }); koy(w, m, 5.5, 7 - U.HH); run(w, [0], 0.1); t("inen taştaki buz kaydırır", m.ground && m.ice); }
   { const { w, p } = kur(2, "bomba", 4, 6); w.traps.push({ id: 7, kind: "bomba", cx: -1, cy: -1, dir: 3, o: 1, age: 2, cd: 0, pid: 0, tp: p.id, h: 0 }, { id: 8, kind: "yumruk", cx: 2, cy: 3, dir: 0, o: 1, age: 2, cd: 0, pid: 0, tp: 0, h: 0 });
     run(w, [0], 0.05); t("inen taştaki bombacı bomba atar", w.bombs.length === 1);
