@@ -28,6 +28,7 @@ Bir dosyayı değiştirince `index.html` içindeki `?v=14` sayılarını artır�
 
 | Dosya | İçerik |
 | --- | --- |
+| `kapak.jpg` | Bağlantı Discord, WhatsApp gibi yerlerde paylaşılınca çıkan görsel. Site adresi değişirse `index.html` başındaki `og:` satırlarını da değiştirin |
 | `js/config.js` | **Bütün denge ayarları.** Hız, zıplama, süreler, puanlar, tuzak olasılıkları |
 | `js/sim.js` | Oyun kuralları (ekran ve ağ bilmez) |
 | `js/bots.js` | GOD, minyon ve hayalet botları |
