@@ -1,4 +1,4 @@
-# Ultimate Tetris Mayham (prototip)
+# Ultimate Tetris Mayhem (prototip)
 
 3-12 kişilik asimetrik parti oyunu. Bir ya da iki kişi Tetris GOD olur, diğerleri minyon. Kurulum, derleme ya da kendi sunucunuz gerekmez.
 
@@ -22,7 +22,7 @@ Bağlantı WebRTC ile doğrudan oyuncular arasındadır. Tarafları tanıştırm
 
 ## Güncelleme yaparken
 
-Bir dosyayı değiştirince `index.html` içindeki `?v=14` sayılarını artırın (`?v=15` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
+Bir dosyayı değiştirince `index.html` içindeki `?v=15` sayılarını artırın (`?v=16` gibi). Yoksa tarayıcılar 10 dakikaya kadar eski dosyayı kullanabilir ve oyuncular farklı sürümlerle oynar. Menüde açık duran sayfalar yeni numarayı görünce kendiliğinden yenilenir; kullanılan sürüm menüde yazar.
 
 ## Dosyalar
 

@@ -1,4 +1,4 @@
-/* ULTIMATE TETRIS MAYHAM: bütün denge ayarları burada.
+/* ULTIMATE TETRIS MAYHEM: bütün denge ayarları burada.
    Bir değeri değiştirip sayfayı yenilemek yeterli. Online oyunda odayı kuranın ayarları geçerlidir
    (herkesin aynı sürümü açması gerekir). Uzunluk birimi "kare", süre birimi saniyedir. */
 var UTM = globalThis.UTM || (globalThis.UTM = {});

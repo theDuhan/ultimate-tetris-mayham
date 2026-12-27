@@ -3,7 +3,7 @@
    Kendi tanıştırma sunucunuz için adrese ?sunucu=adres:port ekleyin (npx peer --port 9000). */
 (function () {
   "use strict";
-  const ON = "utm-mayham-v1-", HARF = "ABCDEFGHJKLMNPRSTUVYZ";
+  const ON = "utm-mayhem-v1-", HARF = "ABCDEFGHJKLMNPRSTUVYZ";
   const secenek = () => {
     const s = new URLSearchParams(location.search).get("sunucu"); if (!s) return { debug: 0 };
     const [host, port] = s.split(":"); return { debug: 0, host, port: +port || 443, path: "/", secure: !port || +port === 443 };

@@ -75,7 +75,7 @@
     let g = c.createLinearGradient(0, 0, W * .25, H); g.addColorStop(0, ust); g.addColorStop(1, alt); c.fillStyle = g; c.fillRect(0, 0, W, H);
     const serit = (x, w, a, col) => { c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.moveTo(x * W + H * .34, 0); c.lineTo((x + w) * W + H * .34, 0); c.lineTo((x + w) * W - H * .1, H); c.lineTo(x * W - H * .1, H); c.fill(); };
     serit(-.12, .16, .2, isik); serit(.07, .03, .32, "#ffffff"); serit(.3, .24, .13, isik); serit(.66, .1, .18, ust); serit(.8, .2, .2, isik); serit(1.03, .02, .3, "#ffffff"); c.globalAlpha = 1;
-    c.save(); c.translate(W * .5, H * .5); c.rotate(-.2); c.font = `${Math.min(H * .62, W * .36)}px ${YAZI}`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = Math.max(2, H * .004); c.strokeStyle = isik; c.globalAlpha = .3; c.strokeText("MAYHAM", 0, -H * .3); c.strokeText("MAYHAM", W * .06, H * .34); c.restore(); c.globalAlpha = 1;
+    c.save(); c.translate(W * .5, H * .5); c.rotate(-.2); c.font = `${Math.min(H * .62, W * .36)}px ${YAZI}`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = Math.max(2, H * .004); c.strokeStyle = isik; c.globalAlpha = .3; c.strokeText("MAYHEM", 0, -H * .3); c.strokeText("MAYHEM", W * .06, H * .34); c.restore(); c.globalAlpha = 1;
     const a = Math.max(11, H / 58); c.fillStyle = isik; c.globalAlpha = .5; for (let j = 0; j < H / a * 2; j++) for (let i = 0; i < W / a; i++) { const x = (i + (j % 2) * .5) * a, y = j * a * .5, z = Math.max((y / H - .5) * 1.5 - Math.abs(x / W - .5) * .5, (.34 - y / H) * 1.1 - (1 - x / W) * 1.5); if (z > .06) { c.beginPath(); c.arc(x, y, Math.min(.46, z * .62) * a, 0, TAU); c.fill(); } } c.globalAlpha = 1;
   }
   function arkaplan(w, s, ox, oy, sev) {
